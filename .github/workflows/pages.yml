@@ -1,0 +1,46 @@
+name: Publish landing page
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "docs/**"
+      - "static/css/**"
+      - "static/js/**"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Configure optional Flask workspace URL
+        env:
+          WORKSPACE_URL: ${{ vars.WORKSPACE_URL }}
+        run: |
+          python -c "import json, os; open('docs/workspace-config.js', 'w', encoding='utf-8').write('window.VYAPAR_WORKSPACE_URL = ' + json.dumps(os.environ.get('WORKSPACE_URL', '').strip()) + ';\\n')"
+          mkdir -p docs/site-assets/css docs/site-assets/js
+          cp static/css/style.css static/css/workspace.css docs/site-assets/css/
+          cp static/js/app.js static/js/landing.js docs/site-assets/js/
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs
+      - id: deployment
+        uses: actions/deploy-pages@v4

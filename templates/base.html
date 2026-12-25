@@ -1,2 +1,118 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{% block title %}VyaparMitra AI{% endblock %}</title><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="{{url_for('static',filename='css/style.css')}}"></head><body>
-{% if current_user %}<aside class="sidebar"><a class="brand" href="/dashboard"><i>व</i><span>VyaparMitra<small>AI BUSINESS COMPANION</small></span></a><label>WORKSPACE</label><a href="/dashboard">▦　Overview</a><a href="/assistant">✦　AI Saathi <b>AI</b></a><a href="/inventory">▤　Inventory</a><a href="/sales">₹　Sales ledger</a><a href="/udhaar">🤝　Udhaar</a><a href="/profile">◉　Profile</a>{% if current_user.role=='admin' %}<a href="/admin">⚙　Admin</a>{% endif %}<div class="sidebottom"><b>{{current_user.name}}</b><small>{{current_user.shop}}</small><a href="/logout">↪　Sign out</a></div></aside><main><header><div><small>YOUR BUSINESS, ONE STEP AHEAD</small><h2>{% block heading %}Workspace{% endblock %}</h2></div><span>●　Workspace active</span></header><section class="page">{% with ms=get_flashed_messages(with_categories=true) %}{% for c,m in ms %}<p class="flash {{c}}">{{m}}</p>{% endfor %}{% endwith %}{% block body %}{% endblock %}</section></main>{% else %}{% with ms=get_flashed_messages(with_categories=true) %}{% for c,m in ms %}<p class="flash authflash {{c}}">{{m}}</p>{% endfor %}{% endwith %}{% block auth %}{% endblock %}{% endif %}{% if current_user %}<script>window.VM_LANG={{current_user.language|tojson}};</script>{% endif %}<script src="{{url_for('static',filename='js/app.js')}}"></script><script src="{{url_for('static',filename='js/voice.js')}}"></script>{% block scripts %}{% endblock %}</body></html>
+<!doctype html>
+<html lang="{{ 'hi' if current_user and current_user.language == 'hi' else 'en' }}" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f6f8f6">
+  <meta name="description" content="VyaparMitra AI business workspace for Indian vendors and small businesses.">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <title>{% block title %}VyaparMitra AI{% endblock %}</title>
+  <script>
+    try {
+      const savedTheme = localStorage.getItem("vm-theme");
+      if (savedTheme === "light" || savedTheme === "dark") {
+        document.documentElement.dataset.theme = savedTheme;
+      }
+    } catch (_error) {}
+  </script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/workspace.css') }}">
+</head>
+<body>
+  <svg class="icon-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="icon-overview" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="8" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="11" width="7" height="10" rx="1.5"/><rect x="3" y="15" width="7" height="6" rx="1.5"/></symbol>
+    <symbol id="icon-saathi" viewBox="0 0 24 24"><path d="M12 3.5 13.9 9l5.6 2-5.6 2-1.9 5.5L10 13l-5.5-2L10 9z"/><path d="m19 15 .9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z"/></symbol>
+    <symbol id="icon-inventory" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5M3 16l9 5 9-5M12 13v8"/></symbol>
+    <symbol id="icon-sales" viewBox="0 0 24 24"><path d="M12 2v20M17 6.5c0-1.7-2.2-3-5-3S7 4.8 7 6.5 9.2 9.5 12 9.5s5 1.3 5 3-2.2 3-5 3-5-1.3-5-3"/></symbol>
+    <symbol id="icon-udhaar" viewBox="0 0 24 24"><path d="M8 11V7a2 2 0 0 1 4 0v4-6a2 2 0 0 1 4 0v7-5a2 2 0 0 1 4 0v8a6 6 0 0 1-6 6h-3a6 6 0 0 1-4-1.5L3.5 15a2 2 0 0 1 3-2.6L8 14"/></symbol>
+    <symbol id="icon-profile" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+    <symbol id="icon-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></symbol>
+    <symbol id="icon-moon" viewBox="0 0 24 24"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5 8.5 8.5 0 1 0 20.5 14.5Z"/></symbol>
+    <symbol id="icon-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+    <symbol id="icon-arrow" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol>
+    <symbol id="icon-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/><path d="m9 12 2 2 4-4"/></symbol>
+    <symbol id="icon-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+    <symbol id="icon-close" viewBox="0 0 24 24"><path d="m18 6-12 12M6 6l12 12"/></symbol>
+    <symbol id="icon-mic" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2m-7 9v3m-4 0h8"/></symbol>
+    <symbol id="icon-attach" viewBox="0 0 24 24"><path d="m21.4 11.1-8.8 8.8a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/></symbol>
+    <symbol id="icon-send" viewBox="0 0 24 24"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></symbol>
+  </svg>
+
+  {% if current_user %}
+  <aside class="sidebar" id="workspace-sidebar">
+    <a class="brand" href="{{ url_for('dashboard') }}" aria-label="VyaparMitra AI home">
+      <span class="brand-mark" aria-hidden="true">व</span>
+      <span class="brand-copy">VyaparMitra<small>BUSINESS WORKSPACE</small></span>
+    </a>
+    <div class="sidebar-caption">YOUR BUSINESS</div>
+    <nav class="sidebar-nav" aria-label="Business workspace">
+      <a class="nav-link{% if request.endpoint == 'dashboard' %} is-active{% endif %}" href="{{ url_for('dashboard') }}" {% if request.endpoint == 'dashboard' %}aria-current="page"{% endif %}><svg class="icon"><use href="#icon-overview"/></svg><span>Overview Agent</span></a>
+      <a class="nav-link{% if request.endpoint == 'assistant' %} is-active{% endif %}" href="{{ url_for('assistant') }}" {% if request.endpoint == 'assistant' %}aria-current="page"{% endif %}><svg class="icon"><use href="#icon-saathi"/></svg><span>AI Saathi Agent</span></a>
+      <a class="nav-link{% if request.endpoint == 'inventory' %} is-active{% endif %}" href="{{ url_for('inventory') }}" {% if request.endpoint == 'inventory' %}aria-current="page"{% endif %}><svg class="icon"><use href="#icon-inventory"/></svg><span>Inventory Agent</span></a>
+      <a class="nav-link{% if request.endpoint == 'sales' %} is-active{% endif %}" href="{{ url_for('sales') }}" {% if request.endpoint == 'sales' %}aria-current="page"{% endif %}><svg class="icon"><use href="#icon-sales"/></svg><span>Sales Ledger Agent</span></a>
+      <a class="nav-link{% if request.endpoint in ('udhaar', 'udhaar_customer') %} is-active{% endif %}" href="{{ url_for('udhaar') }}" {% if request.endpoint in ('udhaar', 'udhaar_customer') %}aria-current="page"{% endif %}><svg class="icon"><use href="#icon-udhaar"/></svg><span>Udhaar Agent</span></a>
+      <a class="nav-link{% if request.endpoint == 'profile' %} is-active{% endif %}" href="{{ url_for('profile') }}" {% if request.endpoint == 'profile' %}aria-current="page"{% endif %}><svg class="icon"><use href="#icon-profile"/></svg><span>Profile Agent</span></a>
+      {% if current_user.role == 'admin' %}<a class="nav-link{% if request.endpoint == 'admin' %} is-active{% endif %}" href="{{ url_for('admin') }}" {% if request.endpoint == 'admin' %}aria-current="page"{% endif %}><span class="nav-admin-mark" aria-hidden="true">A</span><span>Administration</span></a>{% endif %}
+    </nav>
+    <div class="sidebar-account">
+      <span class="account-avatar" aria-hidden="true">{{ current_user.name[:1]|upper }}</span>
+      <span class="account-copy"><strong>{{ current_user.name }}</strong><small>{{ current_user.shop }}</small></span>
+      <form class="signout-form" method="post" action="{{ url_for('logout') }}">
+        {% include "csrf_field.html" %}
+        <button class="signout-link" type="submit">Sign out</button>
+      </form>
+    </div>
+  </aside>
+  <main class="workspace-main">
+    <header class="workspace-header">
+      <div class="header-title">
+        <button class="icon-button sidebar-toggle" type="button" data-sidebar-toggle aria-label="Collapse sidebar" title="Collapse sidebar"><svg class="icon"><use href="#icon-menu"/></svg></button>
+        <div><small class="eyebrow">VYAPARMITRA WORKSPACE</small><h1>{% block heading %}Workspace{% endblock %}</h1></div>
+      </div>
+      <div class="header-tools">
+        <span class="workspace-status"><span aria-hidden="true"></span> Private workspace</span>
+        <button class="icon-button" type="button" data-theme-toggle aria-label="Switch to dark theme" title="Switch theme"><svg class="icon"><use href="#icon-moon"/></svg></button>
+      </div>
+    </header>
+    <section class="page workspace-page">
+      <div class="toast-region" aria-live="polite" aria-relevant="additions">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% for category, message in messages %}
+          <div class="toast toast-{{ category }}" role="{{ 'alert' if category in ('error', 'danger') else 'status' }}">
+            <span>{{ message }}</span>
+            <button type="button" class="toast-dismiss" aria-label="Dismiss notification"><svg class="icon"><use href="#icon-close"/></svg></button>
+          </div>
+          {% endfor %}
+        {% endwith %}
+      </div>
+      {% block body %}{% endblock %}
+    </section>
+  </main>
+  <nav class="mobile-nav" aria-label="Mobile workspace navigation">
+    <a href="{{ url_for('dashboard') }}" {% if request.endpoint == 'dashboard' %}aria-current="page"{% endif %}><svg class="icon"><use href="#icon-overview"/></svg><span>Overview</span></a>
+    <a href="{{ url_for('assistant') }}" {% if request.endpoint == 'assistant' %}aria-current="page"{% endif %}><svg class="icon"><use href="#icon-saathi"/></svg><span>Saathi</span></a>
+    <a href="{{ url_for('inventory') }}" {% if request.endpoint == 'inventory' %}aria-current="page"{% endif %}><svg class="icon"><use href="#icon-inventory"/></svg><span>Stock</span></a>
+    <a href="{{ url_for('sales') }}" {% if request.endpoint == 'sales' %}aria-current="page"{% endif %}><svg class="icon"><use href="#icon-sales"/></svg><span>Sales</span></a>
+    <a href="{{ url_for('udhaar') }}" {% if request.endpoint in ('udhaar', 'udhaar_customer') %}aria-current="page"{% endif %}><svg class="icon"><use href="#icon-udhaar"/></svg><span>Udhaar</span></a>
+    <a href="{{ url_for('profile') }}" {% if request.endpoint == 'profile' %}aria-current="page"{% endif %}><svg class="icon"><use href="#icon-profile"/></svg><span>Profile</span></a>
+  </nav>
+  {% else %}
+    <div class="toast-region public-toast-region" aria-live="polite" aria-relevant="additions">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+        <div class="toast toast-{{ category }}" role="{{ 'alert' if category in ('error', 'danger') else 'status' }}">
+          <span>{{ message }}</span>
+          <button type="button" class="toast-dismiss" aria-label="Dismiss notification"><svg class="icon"><use href="#icon-close"/></svg></button>
+        </div>
+        {% endfor %}
+      {% endwith %}
+    </div>
+    {% block auth %}{% endblock %}
+  {% endif %}
+
+  {% if current_user %}<script>window.VM_LANG={{ current_user.language|tojson }};</script>{% endif %}
+  <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/voice.js') }}" defer></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

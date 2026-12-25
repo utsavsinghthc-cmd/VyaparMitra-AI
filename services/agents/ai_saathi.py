@@ -1,6 +1,7 @@
 from services.agents.base import BaseAgent
 from services.rag import build_context
 from collections.abc import Callable
+import json
 
 
 class AiSaathiAgent(BaseAgent):
@@ -23,7 +24,18 @@ class AiSaathiAgent(BaseAgent):
                 "ORDER BY id DESC LIMIT 25",
                 (vendor_id, "ai_saathi"),
             ).fetchall()
-            return {"success": True, "history": list(reversed(rows))}
+            history = []
+            for row in reversed(rows):
+                entry = dict(row)
+                try:
+                    references = json.loads(entry.get("sources") or "[]")
+                except json.JSONDecodeError:
+                    references = []
+                entry["sources"] = (
+                    references if isinstance(references, list) else []
+                )
+                history.append(entry)
+            return {"success": True, "history": history}
         return {"success": True, "read_only": True}
 
     def answer_knowledge(self, message: str, user_name: str, shop_name: str,

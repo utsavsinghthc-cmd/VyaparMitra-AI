@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Request expired — VyaparMitra AI{% endblock %}
+{% block heading %}Refresh your page{% endblock %}
+{% block body %}
+<article class="request-error">
+  <h2>This request could not be verified.</h2>
+  <p class="muted">Refresh the page and submit the form again.</p>
+  <a class="textlink" href="{{ request.referrer or url_for('index') }}">Return to the previous page</a>
+</article>
+{% endblock %}

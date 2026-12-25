@@ -19,6 +19,9 @@ import sys
 import pytest
 import tempfile
 import sqlite3
+import csv
+import io
+from datetime import date, timedelta
 
 # Add project root to path
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
@@ -39,11 +42,12 @@ def test_db(tmp_path):
     CREATE TABLE inventory(
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       user_id INTEGER, item TEXT, quantity INTEGER DEFAULT 0,
-      price REAL DEFAULT 0, updated TEXT);
+      price REAL DEFAULT 0, purchase_price REAL DEFAULT 0, updated TEXT);
     CREATE TABLE sales(
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       user_id INTEGER, item_id INTEGER, item_name TEXT,
       quantity INTEGER DEFAULT 1, price_per_unit REAL DEFAULT 0,
+      cost_per_unit REAL,
       description TEXT, amount REAL, sold_on TEXT);
     CREATE TABLE sale_operation_receipts(
       operation_id TEXT PRIMARY KEY, user_id INTEGER,
@@ -51,7 +55,7 @@ def test_db(tmp_path):
     CREATE TABLE chats(
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       user_id INTEGER, question TEXT, answer TEXT,
-      image TEXT, tool_used TEXT,
+      image TEXT, tool_used TEXT, sources TEXT,
       agent_name TEXT NOT NULL DEFAULT 'ai_saathi', created TEXT);
     CREATE TABLE activity(
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -205,8 +209,40 @@ class TestAuthentication:
                     "SELECT name FROM sqlite_master WHERE type='table'"
                 )
             }
-        assert {"tool_used", "agent_name"}.issubset(chat_columns)
-        assert {"pending_registrations", "otp_request_limits"}.issubset(tables)
+        assert {"tool_used", "agent_name", "sources"}.issubset(chat_columns)
+        assert {
+            "pending_registrations", "otp_request_limits",
+            "login_attempt_limits",
+        }.issubset(tables)
+
+    def test_login_attempts_are_rate_limited_per_client_ip(
+        self, app_client, monkeypatch,
+    ):
+        client, flask_app = app_client
+        monkeypatch.setattr(flask_app, "LOGIN_IP_MAX_ATTEMPTS", 1)
+        monkeypatch.setattr(flask_app, "LOGIN_IP_WINDOW_SECONDS", 600)
+        request = {
+            "email": "missing@example.invalid",
+            "password": "not-a-password",
+        }
+
+        first = client.post(
+            "/login", data=request,
+            environ_base={"REMOTE_ADDR": "198.51.100.10"},
+        )
+        limited = client.post(
+            "/login", data=request,
+            environ_base={"REMOTE_ADDR": "198.51.100.10"},
+        )
+        other_ip = client.post(
+            "/login", data=request,
+            environ_base={"REMOTE_ADDR": "203.0.113.20"},
+        )
+
+        assert first.status_code == 200
+        assert limited.status_code == 429
+        assert limited.headers["Retry-After"]
+        assert other_ip.status_code == 200
 
     def test_register_success(self, app_client):
         client, flask_app = app_client
@@ -374,7 +410,7 @@ class TestAuthentication:
     def test_register_duplicate_email(self, app_client):
         client, _ = app_client
         register_verified(client, "Ram", "dup@test.com")
-        client.get("/logout")
+        client.post("/logout")
         r = client.post("/register", data={
             "name": "Ram2", "email": "dup@test.com", "password": "password123"
         }, follow_redirects=True)
@@ -405,7 +441,7 @@ class TestAuthentication:
     def test_logout(self, app_client):
         client, _ = app_client
         register_and_login(client, "logout@test.com")
-        client.get("/logout")
+        client.post("/logout")
         r = client.get("/dashboard", follow_redirects=False)
         assert r.status_code == 302
 
@@ -534,8 +570,14 @@ class TestSales:
             assert rows[0]["item_name"] is None
 
         page = client.get("/sales").get_data(as_text=True)
-        assert f'id="sales-today-total">₹{amount:.2f}' in page
-        assert f'id="sales-all-time-total">₹{amount:.2f}' in page
+        assert (
+            f'id="sales-today-total">{flask_app.format_inr(amount)}'
+            in page
+        )
+        assert (
+            f'id="sales-all-time-total">{flask_app.format_inr(amount)}'
+            in page
+        )
         client.post("/api/agents/sales/chat", json={"message": "confirm"})
         with flask_app.get_db() as conn:
             assert conn.execute("SELECT COUNT(*) FROM sales").fetchone()[0] == 1
@@ -571,7 +613,7 @@ class TestSales:
             json={"message": "Record a sale of 250 rupees"},
         )
         client.post("/api/agents/sales/chat", json={"message": "confirm"})
-        client.get("/logout")
+        client.post("/logout")
 
         register_and_login(
             client, email="other-sales-vendor@test.com",
@@ -668,7 +710,7 @@ class TestDataIsolation:
         client.post("/inventory", data={
             "item": "UserA_Private_Item", "quantity": "10", "price": "5"
         })
-        client.get("/logout")
+        client.post("/logout")
 
         # Register user B and check inventory
         register_verified(client, "UserB", "b@iso.com")
@@ -689,7 +731,7 @@ class TestDataIsolation:
             conn.row_factory = sqlite3.Row
             item = conn.execute("SELECT id FROM inventory WHERE item='OwnerItem'").fetchone()
             conn.close()
-        client.get("/logout")
+        client.post("/logout")
 
         # UserB tries to delete Owner's item
         register_verified(client, "Attacker", "attacker@iso.com")
@@ -755,6 +797,72 @@ class TestAgentTools:
         assert result["tool_result"]["total_amount"] == 150.0
         assert result["tool_result"]["remaining_stock"] == 40
         assert test_db.execute("SELECT COUNT(*) FROM sales").fetchone()[0] == 1
+
+    def test_inventory_cost_is_saved_for_transactional_sale(self, test_db):
+        from services.agent import tool_add_product
+        from services.orchestrator import AgentOrchestrator
+
+        tool_add_product(test_db, 1, "Tea", 10, 12.0, purchase_price=5.0)
+        orchestrator = AgentOrchestrator()
+        preview = orchestrator.execute_for_agent(
+            "sales", "Aaj 2 packets of Tea ki sale ₹10 hui",
+            1, "Raju", "Raju ki Dukan", "hi", test_db,
+            lambda _prompt: "unused",
+        )
+        assert preview["needs_confirmation"] is True
+
+        saved = orchestrator.execute_confirmed(
+            preview["pending_operation"], 1, "Raju", "hi", test_db,
+            lambda _prompt: "unused",
+        )
+        sale = test_db.execute(
+            "SELECT quantity,amount,cost_per_unit,item_id FROM sales"
+        ).fetchone()
+        stock = test_db.execute(
+            "SELECT quantity FROM inventory WHERE item='Tea'"
+        ).fetchone()["quantity"]
+        assert saved["tool_result"]["success"] is True
+        assert sale["quantity"] == 2
+        assert sale["amount"] == 10
+        assert sale["cost_per_unit"] == 5
+        assert sale["item_id"] is not None
+        assert stock == 8
+        retried = orchestrator.execute_confirmed(
+            preview["pending_operation"], 1, "Raju", "hi", test_db,
+            lambda _prompt: "unused",
+        )
+        assert retried["tool_result"]["already_recorded"] is True
+        assert test_db.execute("SELECT COUNT(*) FROM sales").fetchone()[0] == 1
+        assert test_db.execute(
+            "SELECT quantity FROM inventory WHERE item='Tea'"
+        ).fetchone()[0] == 8
+
+    def test_manual_agent_sale_rolls_back_if_stock_update_fails(self, test_db):
+        from services.agent import tool_add_product
+        from services.orchestrator import AgentOrchestrator
+
+        tool_add_product(test_db, 1, "Tea", 10, 12.0, purchase_price=5.0)
+        test_db.execute("""
+            CREATE TRIGGER reject_manual_stock_update
+            BEFORE UPDATE OF quantity ON inventory
+            BEGIN SELECT RAISE(ABORT, 'stock update rejected'); END
+        """)
+        test_db.commit()
+        orchestrator = AgentOrchestrator()
+        preview = orchestrator.execute_for_agent(
+            "sales", "Aaj 2 packets of Tea ki sale ₹10 hui",
+            1, "Raju", "Raju ki Dukan", "hi", test_db,
+            lambda _prompt: "unused",
+        )
+        with pytest.raises(sqlite3.IntegrityError):
+            orchestrator.execute_confirmed(
+                preview["pending_operation"], 1, "Raju", "hi", test_db,
+                lambda _prompt: "unused",
+            )
+        assert test_db.execute("SELECT COUNT(*) FROM sales").fetchone()[0] == 0
+        assert test_db.execute(
+            "SELECT quantity FROM inventory WHERE item='Tea'"
+        ).fetchone()[0] == 10
 
     def test_record_sale_insufficient_stock(self, test_db):
         from services.agent import tool_add_product
@@ -896,6 +1004,7 @@ class TestAPIEndpoints:
         assert r.status_code == 200
         data = r.get_json()
         assert data["status"] == "ok"
+        assert data["database"] == "ok"
         assert data["rag_enabled"] is True
         assert data["agent_tools_available"] is True
         assert data["section_agents"] == [
@@ -916,6 +1025,21 @@ class TestAPIEndpoints:
         assert data["ok"] is True
         assert "inventory" in data
         assert "sales" in data
+
+    def test_sales_csv_export_is_vendor_scoped_and_formula_safe(self, app_client):
+        client, flask_app = app_client
+        register_and_login(client)
+        client.post("/sales", data={
+            "description": '=HYPERLINK("https://example.invalid")',
+            "amount": "125.50",
+        })
+
+        response = client.get("/sales/export.csv")
+        assert response.status_code == 200
+        assert "text/csv" in response.headers["Content-Type"]
+        rows = list(csv.reader(io.StringIO(response.get_data(as_text=True).lstrip("\ufeff"))))
+        assert rows[0][0] == "Date"
+        assert rows[1][1].startswith("'=")
 
     def test_chat_requires_login(self, app_client):
         client, _ = app_client
@@ -952,16 +1076,16 @@ class TestAPIEndpoints:
 # FRONTEND TAMPER-DETERRENCE TESTS
 # ══════════════════════════════════════════════════════════════════════════════
 
-class TestFrontendTamperDeterrence:
+class TestFrontendExperience:
     def test_shared_script_is_served(self, app_client):
         client, _ = app_client
         r = client.get("/static/js/app.js")
         assert r.status_code == 200
         assert b"addEventListener" in r.data
-        assert b"contextmenu" in r.data
-        assert b"keydown" in r.data
+        assert b"data-theme-toggle" in r.data
+        assert b"data-agent-prompt" in r.data
 
-    def test_script_blocks_only_requested_shortcuts(self):
+    def test_script_does_not_block_browser_controls(self):
         app_js = os.path.join(
             os.path.dirname(os.path.dirname(__file__)),
             "static", "js", "app.js"
@@ -969,11 +1093,106 @@ class TestFrontendTamperDeterrence:
         with open(app_js, "r", encoding="utf-8") as f:
             source = f.read()
 
-        assert 'event.key === "F12"' in source
-        assert 'key === "u"' in source
-        assert 'key === "i" || key === "j"' in source
-        assert "infinite" not in source.lower()
-        assert "debugger" not in source.lower()
+        assert "contextmenu" not in source
+        assert "F12" not in source
+        assert "data-sidebar-toggle" in source
+
+
+class TestLandingAndDashboard:
+    def test_public_home_shows_product_and_all_six_agents(self, app_client):
+        client, _ = app_client
+        response = client.get("/")
+        assert response.status_code == 200
+        page = response.get_data(as_text=True)
+        for agent_name in (
+            "Overview Agent", "AI Saathi Agent", "Inventory Agent",
+            "Sales Ledger Agent", "Udhaar Agent", "Profile Agent",
+        ):
+            assert agent_name in page
+        assert "Designed and developed by" in page
+        assert "Rising Code Brain" in page
+        assert "not an official IBM product or endorsement" in page
+
+    def test_analytics_daily_series_uses_only_authenticated_vendor_records(
+        self, app_client,
+    ):
+        client, flask_app = app_client
+        register_and_login(client)
+        with client.session_transaction() as browser_session:
+            owner_id = browser_session["uid"]
+
+        today = date.today()
+        with flask_app.get_db() as conn:
+            conn.execute(
+                "INSERT INTO users(name,shop,email,password,created) VALUES(?,?,?,?,?)",
+                ("Other Vendor", "Other Shop", "other@example.test", "hashed", "2024-01-01"),
+            )
+            other_id = conn.execute(
+                "SELECT id FROM users WHERE email=?",
+                ("other@example.test",),
+            ).fetchone()["id"]
+            conn.execute(
+                "INSERT INTO sales(user_id,description,amount,sold_on) VALUES(?,?,?,?)",
+                (owner_id, "Current day", 500, today.isoformat() + "T12:00:00"),
+            )
+            conn.execute(
+                "INSERT INTO sales(user_id,description,amount,sold_on) VALUES(?,?,?,?)",
+                (owner_id, "Prior day", 125, (today - timedelta(days=1)).isoformat() + "T12:00:00"),
+            )
+            conn.execute(
+                "INSERT INTO sales(user_id,description,amount,sold_on) VALUES(?,?,?,?)",
+                (other_id, "Other vendor", 999, today.isoformat() + "T12:00:00"),
+            )
+
+        response = client.get("/api/analytics/summary")
+        assert response.status_code == 200
+        points = response.get_json()["daily_sales"]
+        assert len(points) == 7
+        assert points[-1] == {"date": today.isoformat(), "total": 500}
+        assert points[-2] == {
+            "date": (today - timedelta(days=1)).isoformat(),
+            "total": 125,
+        }
+
+    def test_browser_state_changes_require_csrf_token(self, app_client):
+        client, flask_app = app_client
+        flask_app.app.config["TESTING"] = False
+        client.get("/")
+        with client.session_transaction() as browser_session:
+            csrf_token = browser_session["_csrf_token"]
+
+        rejected = client.post("/register/cancel")
+        assert rejected.status_code == 400
+        accepted = client.post(
+            "/register/cancel",
+            data={"csrf_token": csrf_token},
+        )
+        assert accepted.status_code == 302
+
+    def test_ai_saathi_returns_persisted_rag_source_references(
+        self, app_client, monkeypatch,
+    ):
+        client, flask_app = app_client
+        register_and_login(client)
+
+        def fake_llm(prompt):
+            if "routing classifier for vyaparmitra ai" in prompt.lower():
+                return '{"tool":"knowledge_query","params":{},"needs_clarification":false}'
+            return "Check the payment inside your trusted app."
+
+        monkeypatch.setattr(flask_app, "ask_watsonx", fake_llm)
+        response = client.post(
+            "/api/agents/ai_saathi/chat",
+            json={"message": "UPI payment safety for my shop"},
+        )
+        result = response.get_json()
+        assert response.status_code == 200
+        assert result["sources"]
+        assert all("source" in source and "chunk" in source
+                   for source in result["sources"])
+
+        history = client.get("/assistant").get_data(as_text=True)
+        assert "Knowledge sources" in history
 class TestSpecializedAgents:
     def test_inventory_agent_rejects_sales_tool(self, test_db):
         from services.agents.inventory import InventoryAgent

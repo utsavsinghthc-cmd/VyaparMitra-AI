@@ -9,41 +9,48 @@ logger = logging.getLogger(__name__)
 
 def tool_get_inventory(db_conn, user_id: int) -> dict:
     rows = db_conn.execute(
-        "SELECT id, item, quantity, price, updated FROM inventory WHERE user_id=? ORDER BY item",
+        "SELECT id,item,quantity,price,purchase_price,updated "
+        "FROM inventory WHERE user_id=? ORDER BY item",
         (user_id,)
     ).fetchall()
     items = [{"id": r["id"], "item": r["item"], "quantity": r["quantity"],
-              "price": r["price"], "updated": r["updated"]} for r in rows]
+              "price": r["price"], "purchase_price": r["purchase_price"],
+              "updated": r["updated"]} for r in rows]
     return {"success": True, "items": items, "count": len(items)}
 
 
 def tool_get_low_stock(db_conn, user_id: int, threshold: int = 5) -> dict:
     rows = db_conn.execute(
-        "SELECT item, quantity, price FROM inventory WHERE user_id=? AND quantity<=? ORDER BY quantity",
+        "SELECT item,quantity,price,purchase_price FROM inventory "
+        "WHERE user_id=? AND quantity<=? ORDER BY quantity",
         (user_id, threshold)
     ).fetchall()
-    items = [{"item": r["item"], "quantity": r["quantity"], "price": r["price"]} for r in rows]
+    items = [{"item": r["item"], "quantity": r["quantity"], "price": r["price"],
+              "purchase_price": r["purchase_price"]} for r in rows]
     return {"success": True, "items": items, "count": len(items)}
 
 
 def tool_get_product_details(db_conn, user_id: int, item_name: str) -> dict:
     row = db_conn.execute(
-        "SELECT id, item, quantity, price, updated FROM inventory WHERE user_id=? AND LOWER(item) LIKE ?",
+        "SELECT id,item,quantity,price,purchase_price,updated FROM inventory "
+        "WHERE user_id=? AND LOWER(item) LIKE ?",
         (user_id, f"%{item_name.lower()}%")
     ).fetchone()
     if not row:
         return {"success": False, "error": f"Product '{item_name}' inventory mein nahi mila."}
     return {"success": True, "item": {"id": row["id"], "item": row["item"],
-            "quantity": row["quantity"], "price": row["price"], "updated": row["updated"]}}
+            "quantity": row["quantity"], "price": row["price"],
+            "purchase_price": row["purchase_price"], "updated": row["updated"]}}
 
 
-def tool_add_product(db_conn, user_id: int, item_name: str, quantity: int, price: float) -> dict:
+def tool_add_product(db_conn, user_id: int, item_name: str, quantity: int,
+                     price: float, purchase_price: float = 0) -> dict:
     # Validate
     if not item_name or not item_name.strip():
         return {"success": False, "error": "Item ka naam zaroori hai."}
     if quantity < 0:
         return {"success": False, "error": "Quantity negative nahi ho sakti."}
-    if price < 0:
+    if price < 0 or purchase_price < 0:
         return {"success": False, "error": "Price negative nahi ho sakti."}
 
     item_name = item_name.strip()
@@ -58,8 +65,10 @@ def tool_add_product(db_conn, user_id: int, item_name: str, quantity: int, price
 
     now = datetime.now().isoformat(timespec="seconds")
     cur = db_conn.execute(
-        "INSERT INTO inventory(user_id, item, quantity, price, updated) VALUES(?,?,?,?,?)",
-        (user_id, item_name, int(quantity), float(price), now)
+        "INSERT INTO inventory(user_id,item,quantity,price,purchase_price,updated) "
+        "VALUES(?,?,?,?,?,?)",
+        (user_id, item_name, int(quantity), float(price),
+         float(purchase_price), now)
     )
     db_conn.commit()
     # Verify
@@ -69,7 +78,8 @@ def tool_add_product(db_conn, user_id: int, item_name: str, quantity: int, price
         return {"success": False, "error": "Database mein save nahi hua. Please retry karein."}
     return {"success": True, "message": f"'{item_name}' inventory mein add ho gaya.",
             "item": {"id": new_id, "item": verify["item"],
-                     "quantity": verify["quantity"], "price": verify["price"]}}
+                     "quantity": verify["quantity"], "price": verify["price"],
+                     "purchase_price": verify["purchase_price"]}}
 
 
 def tool_update_stock(db_conn, user_id: int, item_name: str, quantity: int) -> dict:
@@ -147,9 +157,26 @@ def tool_get_sales_summary(db_conn, user_id: int) -> dict:
         (user_id, today + "%")
     ).fetchone()[0]
 
+    today_profit = db_conn.execute(
+        "SELECT COUNT(*),COALESCE(SUM(amount-cost_per_unit*quantity),0) "
+        "FROM sales WHERE user_id=? AND sold_on LIKE ? "
+        "AND cost_per_unit IS NOT NULL AND quantity IS NOT NULL",
+        (user_id, today + "%"),
+    ).fetchone()
+    month_profit = db_conn.execute(
+        "SELECT COUNT(*),COALESCE(SUM(amount-cost_per_unit*quantity),0) "
+        "FROM sales WHERE user_id=? AND sold_on LIKE ? "
+        "AND cost_per_unit IS NOT NULL AND quantity IS NOT NULL",
+        (user_id, this_month + "%"),
+    ).fetchone()
+
     return {"success": True, "today_total": round(today_total, 2),
             "today_count": today_count,
             "month_total": round(month_total, 2),
+            "today_profit": round(today_profit[1], 2) if today_profit[0] else None,
+            "today_profit_records": today_profit[0],
+            "month_profit": round(month_profit[1], 2) if month_profit[0] else None,
+            "month_profit_records": month_profit[0],
             "month": this_month, "date": today}
 
 
@@ -159,6 +186,10 @@ def tool_get_business_summary(db_conn, user_id: int) -> dict:
     sales = tool_get_sales_summary(db_conn, user_id)
 
     total_stock_value = sum(i["quantity"] * i["price"] for i in inv["items"])
+    purchase_stock_value = sum(
+        i["quantity"] * i["purchase_price"] for i in inv["items"]
+        if i["purchase_price"] > 0
+    )
     return {
         "success": True,
         "inventory": {
@@ -166,6 +197,7 @@ def tool_get_business_summary(db_conn, user_id: int) -> dict:
             "low_stock_count": low["count"],
             "low_stock_items": [i["item"] for i in low["items"]],
             "estimated_stock_value": round(total_stock_value, 2),
+            "estimated_purchase_value": round(purchase_stock_value, 2),
         },
         "sales": {
             "today": sales["today_total"],

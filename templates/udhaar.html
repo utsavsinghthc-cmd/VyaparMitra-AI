@@ -3,26 +3,32 @@
 {% block heading %}Udhaar (Credit) Management{% endblock %}
 {% block body %}
 {% set agent_key = 'udhaar' %}
+{% set agent_icon = 'icon-udhaar' %}
 {% set agent_title = 'Udhaar Agent' %}
 {% set agent_description = 'Review customer balances, track repayments and manage credit records for your business.' %}
 {% set agent_placeholder = 'Ask about customer balances, repayments or pending credit…' %}
+{% set agent_suggestions = [
+  ('Pending balances', 'Kaunse customers ke paise pending hain?'),
+  ('Total outstanding', 'Mera total udhaar outstanding kitna hai?'),
+  ('Customer history', 'Rahul ka udhaar history dikhao.')
+] %}
 {% include 'agent_panel.html' %}
 
 {# ── Summary Stats ── #}
 <div class="stats">
   <article class="udhaar-stat-warn">
     <small>TOTAL OUTSTANDING</small>
-    <strong class="{% if total_outstanding > 0 %}udhaar-amt-warn{% endif %}">₹{{"%.2f"|format(total_outstanding)}}</strong>
+    <strong class="{% if total_outstanding > 0 %}udhaar-amt-warn{% endif %}">{{ total_outstanding|inr }}</strong>
     <p>Pending across all customers</p>
   </article>
   <article>
     <small>TOTAL CREDIT GIVEN</small>
-    <strong>₹{{"%.2f"|format(total_credited)}}</strong>
+    <strong>{{ total_credited|inr }}</strong>
     <p>All udhaar entries combined</p>
   </article>
   <article>
     <small>TOTAL REPAID</small>
-    <strong class="udhaar-amt-ok">₹{{"%.2f"|format(total_repaid)}}</strong>
+    <strong class="udhaar-amt-ok">{{ total_repaid|inr }}</strong>
     <p>Payments received</p>
   </article>
   <article>
@@ -35,18 +41,19 @@
 {# ── Today's summary strip ── #}
 {% if today_credited > 0 or today_repaid > 0 %}
 <div class="udhaar-today-strip">
-  📅 <b>Aaj:</b>
-  Credit diya ₹{{"%.2f"|format(today_credited)}}
+  <b>Aaj:</b>
+  Credit diya {{ today_credited|inr }}
   &nbsp;·&nbsp;
-  Repayment mila ₹{{"%.2f"|format(today_repaid)}}
+  Repayment mila {{ today_repaid|inr }}
 </div>
 {% endif %}
 
 <div class="columns">
   {# ── Add Udhaar Form ── #}
   <article>
-    <h3>➕ Naya Udhaar Add Karein</h3>
+    <h3>Naya Udhaar Add Karein</h3>
     <form class="stackform" method="post" action="/udhaar/add" id="addUdhaarForm">
+      {% include "csrf_field.html" %}
       <label>Customer Name <span class="req">*</span></label>
       <input name="customer_name" id="newCustomerName" required placeholder="e.g. Ramesh Kumar" autocomplete="off">
 
@@ -77,17 +84,18 @@
 
   {# ── Record Payment Form ── #}
   <article>
-    <h3>💰 Payment Record Karein</h3>
+    <h3>Payment Record Karein</h3>
     {% if customers %}
     <form class="stackform" method="post" action="/udhaar/repay" id="repayForm"
-          onsubmit="return confirm('Confirm that this payment has been received and should be recorded?')">
+          data-confirm="Confirm that this payment has been received and should be recorded?">
+      {% include "csrf_field.html" %}
       <label>Customer Select Karein <span class="req">*</span></label>
       <select name="customer_id" id="repayCustomerSelect" required>
         <option value="">— Customer chunein —</option>
         {% for c in customers %}
         {% if c.outstanding > 0 %}
         <option value="{{c.id}}" data-outstanding="{{c.outstanding}}">
-          {{c.customer_name}} — ₹{{"%.2f"|format(c.outstanding)}} pending
+          {{c.customer_name}} — {{ c.outstanding|inr }} pending
         </option>
         {% endif %}
         {% endfor %}
@@ -119,7 +127,7 @@
 <article class="recentbox">
   <div class="udhaar-table-header">
     <h3>Customer Credit Records <span class="badge">{{ customers|length }} customers</span></h3>
-    <input type="text" id="customerSearch" placeholder="🔍 Search customer..." class="udhaar-search">
+    <input type="search" id="customerSearch" placeholder="Search customer..." class="udhaar-search" aria-label="Search customers">
   </div>
 
   {% if customers %}
@@ -143,11 +151,11 @@
             data-name="{{ c.customer_name|lower }}">
           <td><b>{{c.customer_name}}</b></td>
           <td class="muted">{{c.mobile or '—'}}</td>
-          <td>₹{{"%.2f"|format(c.total_credited)}}</td>
-          <td class="udhaar-amt-ok">₹{{"%.2f"|format(c.total_repaid)}}</td>
+          <td>{{ c.total_credited|inr }}</td>
+          <td class="udhaar-amt-ok">{{ c.total_repaid|inr }}</td>
           <td>
             <b class="{% if c.outstanding > 0 %}udhaar-amt-warn{% else %}udhaar-amt-ok{% endif %}">
-              ₹{{"%.2f"|format(c.outstanding)}}
+              {{ c.outstanding|inr }}
             </b>
           </td>
           <td class="muted small">{{c.last_txn_date[:10] if c.last_txn_date else '—'}}</td>
@@ -159,7 +167,13 @@
             {% endif %}
           </td>
           <td>
-            <a class="editbtn" href="/udhaar/customer/{{c.id}}">View History</a>
+            <a class="editbtn" href="/udhaar/customer/{{c.id}}">View history</a>
+            {% if c.outstanding > 0 %}
+            <button type="button" class="text-action" data-payment-reminder
+                    data-name="{{ c.customer_name }}" data-amount="{{ c.outstanding }}">
+              Reminder
+            </button>
+            {% endif %}
           </td>
         </tr>
         {% endfor %}
@@ -172,9 +186,22 @@
   {% endif %}
 </article>
 
+<dialog class="reminder-dialog" id="payment-reminder">
+  <form method="dialog">
+    <div class="dialog-heading"><div><small>PAYMENT REMINDER</small><h2>Review message</h2></div><button class="icon-button" aria-label="Close dialog"><svg class="icon"><use href="#icon-close"/></svg></button></div>
+    <label for="reminder-message">Copy and send this message when you're ready</label>
+    <textarea id="reminder-message" rows="5" readonly></textarea>
+    <p class="muted small" data-reminder-status role="status">No message has been sent.</p>
+    <div class="dialog-actions">
+      <button class="btn" type="button" data-copy-reminder>Copy message</button>
+      <button class="button button-secondary" value="close">Close</button>
+    </div>
+  </form>
+</dialog>
+
 {# ── AI Saathi Tips ── #}
 <article>
-  <h3>✦ AI Saathi se Udhaar Manage Karein</h3>
+  <h3>Manage udhaar with AI Saathi</h3>
   <p class="muted">AI Saathi se Hindi, Hinglish ya English mein baat karein:</p>
   <div class="examplecmds">
     <code>"Ramesh ko 500 rupaye udhaar diye"</code>
@@ -247,5 +274,6 @@ if (addUdhaarForm) {
 }
 </script>
 <script src="{{ url_for('static', filename='js/agent-panel.js') }}"></script>
+<script src="{{ url_for('static', filename='js/udhaar.js') }}" defer></script>
 {% endblock %}
 {% endblock %}

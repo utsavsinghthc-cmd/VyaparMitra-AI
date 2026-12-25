@@ -73,7 +73,8 @@ needs_clarification, and clarification_question.
 Authorized operation names:
 {tools}
 
-Parameter fields: item_name, quantity, price, price_per_unit, customer_name,
+Parameter fields: item_name, quantity, price, price_per_unit,
+purchase_price, customer_name,
 amount, mobile, description, due_date, payment_date, notes, name, shop, language.
 Use knowledge_query for general guidance and scheme questions. Ask for clarification
 when a required field is missing. Never infer facts or fabricate database results.
@@ -429,6 +430,15 @@ class AgentOrchestrator:
             result = self._record_sale_with_inventory(
                 db_conn, user_id, params
             )
+        elif (
+            agent_name == "sales"
+            and tool_name == "record_manual_sale"
+            and params.get("item_name")
+            and params.get("quantity") is not None
+        ):
+            result = self._record_manual_sale_with_inventory(
+                db_conn, user_id, params
+            )
         elif agent_name == "overview":
             result = self.get_overview_summary(db_conn, user_id, tool_name)
         else:
@@ -469,6 +479,103 @@ class AgentOrchestrator:
             "active_agents": [agent_name],
         }
 
+    def _record_manual_sale_with_inventory(self, db_conn, user_id: int,
+                                           params: dict) -> dict:
+        item = str(params.get("item_name") or "").strip()
+        operation_id = params.get("_idempotency_key")
+        if isinstance(operation_id, str) and operation_id:
+            existing = db_conn.execute(
+                "SELECT s.id,s.amount FROM sale_operation_receipts r "
+                "JOIN sales s ON s.id=r.sale_id AND s.user_id=r.user_id "
+                "WHERE r.operation_id=? AND r.user_id=?",
+                (operation_id, user_id),
+            ).fetchone()
+            if existing:
+                stock = self.agents["inventory"].run(
+                    db_conn, user_id, "find_inventory_for_sale",
+                    {"item_name": item},
+                )
+                product = stock.get("item") if stock.get("success") else None
+                return {
+                    "success": True,
+                    "sale_id": existing["id"],
+                    "total_amount": round(existing["amount"], 2),
+                    "already_recorded": True,
+                    "message": f"Sale pehle hi record ho chuki hai: ₹{existing['amount']:.2f}.",
+                    "remaining_stock": product["quantity"] if product else None,
+                }
+        quantity_value = params.get("quantity")
+        if isinstance(quantity_value, bool):
+            return {"success": False, "error": "Sold quantity must be a positive whole number."}
+        try:
+            quantity = int(quantity_value)
+            if float(quantity_value) != quantity:
+                raise ValueError
+        except (TypeError, ValueError, OverflowError):
+            return {"success": False, "error": "Valid sold quantity zaroori hai."}
+        if not item or quantity <= 0:
+            return {"success": False, "error": "Product aur positive quantity zaroori hain."}
+
+        inventory_result = self.agents["inventory"].run(
+            db_conn, user_id, "find_inventory_for_sale",
+            {"item_name": item},
+        )
+        if not inventory_result.get("success"):
+            return inventory_result
+        product = inventory_result.get("item")
+        if product and product["quantity"] < quantity:
+            return {
+                "success": False,
+                "error": f"Sirf {product['quantity']} {product['item']} available hai, "
+                         f"lekin aap {quantity} sell karna chahte hain.",
+            }
+
+        db_conn.execute("SAVEPOINT manual_sale_with_inventory")
+        try:
+            sale_params = dict(params)
+            sale_params.pop("item_id", None)
+            if product:
+                sale_params.update({
+                    "item_id": product["id"],
+                    "item_name": product["item"],
+                    "cost_per_unit": product["purchase_price"],
+                })
+            result = self.agents["sales"].run(
+                db_conn, user_id, "record_manual_sale", sale_params
+            )
+            if not result.get("success"):
+                db_conn.execute("ROLLBACK TO manual_sale_with_inventory")
+                db_conn.execute("RELEASE manual_sale_with_inventory")
+                return result
+            if product and not result.get("already_recorded"):
+                stock_result = self.agents["inventory"].run(
+                    db_conn, user_id, "deduct_stock_for_sale",
+                    {"item_id": product["id"], "quantity": quantity,
+                     "sale_id": result["sale_id"]},
+                )
+                if not stock_result.get("success"):
+                    db_conn.execute("ROLLBACK TO manual_sale_with_inventory")
+                    db_conn.execute("RELEASE manual_sale_with_inventory")
+                    return stock_result
+                result["remaining_stock"] = stock_result["remaining_stock"]
+            elif product:
+                result["remaining_stock"] = product["quantity"]
+            else:
+                result["warning"] = (
+                    f"'{item}' inventory mein nahi hai; stock deduction nahi hua."
+                )
+            db_conn.execute(
+                "INSERT INTO activity(user_id,event,created) VALUES(?,?,?)",
+                (user_id, "Agent sales: record_manual_sale",
+                 datetime.now().isoformat(timespec="seconds")),
+            )
+            db_conn.execute("RELEASE manual_sale_with_inventory")
+            return result
+        except sqlite3.Error:
+            db_conn.execute("ROLLBACK TO manual_sale_with_inventory")
+            db_conn.execute("RELEASE manual_sale_with_inventory")
+            raise
+
     def _record_sale_with_inventory(self, db_conn, user_id: int,
                                     params: dict) -> dict:
         item = str(params.get("item_name") or "").strip()
@@ -504,6 +611,7 @@ class AgentOrchestrator:
             if product:
                 sale_params["item_id"] = product["id"]
                 sale_params["item_name"] = product["item"]
+                sale_params["cost_per_unit"] = product["purchase_price"]
             result = self.agents["sales"].run(
                 db_conn, user_id, "record_sale", sale_params
             )

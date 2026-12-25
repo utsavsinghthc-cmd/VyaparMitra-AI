@@ -44,6 +44,9 @@ class OverviewAgent(BaseAgent):
                 "stock_count": inventory.get("count", len(items)),
                 "sales_total": sales.get("month_total", 0),
                 "today_total": sales.get("today_total", 0),
+                "month_profit": sales.get("month_profit"),
+                "month_profit_records": sales.get("month_profit_records", 0),
+                "today_profit": sales.get("today_profit"),
                 "recent": history.get("history", [])[:4],
                 "low_stock": low_items[:5],
                 "total_items": sum(item["quantity"] for item in items),
@@ -61,11 +64,19 @@ class OverviewAgent(BaseAgent):
                 "stock_value": round(
                     sum(item["quantity"] * item["price"] for item in items), 2
                 ),
+                "purchase_value": round(
+                    sum(
+                        item["quantity"] * item["purchase_price"]
+                        for item in items if item["purchase_price"] > 0
+                    ),
+                    2,
+                ),
             },
             "sales": {
                 "today": round(sales.get("today_total", 0), 2),
                 "this_month": round(sales.get("month_total", 0), 2),
                 "all_time": round(ledger.get("total", 0), 2),
+                "known_cost_profit": ledger.get("profit_total"),
             },
             "udhaar_outstanding": udhaar.get("total_outstanding", 0),
             "top_products": top_products.get("products", []),

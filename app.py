@@ -1,14 +1,15 @@
-import os, sqlite3, uuid, shutil, logging, math
+import os, sqlite3, uuid, shutil, logging, math, csv, io, json
 import hashlib
 import hmac
 import re
 import secrets
 import time
+from decimal import Decimal
 from pathlib import Path
-from datetime import datetime, date
+from datetime import datetime, date, timedelta
 from functools import wraps
 from flask import (Flask, render_template, request, redirect,
-                   url_for, session, flash, jsonify)
+                   url_for, session, flash, jsonify, make_response)
 from werkzeug.security import generate_password_hash, check_password_hash
 from dotenv import load_dotenv
 from services.watsonx import ask_watsonx, WatsonxError
@@ -25,6 +26,15 @@ from services.otp import (
 ROOT    = Path(__file__).resolve().parent
 load_dotenv(ROOT / ".env")
 ORCHESTRATOR = AgentOrchestrator()
+APP_ENV = os.getenv("APP_ENV", "development").strip().lower()
+INSTANCE_DIR = Path(
+    os.getenv("INSTANCE_DIR", str(ROOT / "instance"))
+).expanduser()
+INSTANCE_DIR.mkdir(parents=True, exist_ok=True)
+LOG_FILE = Path(
+    os.getenv("LOG_FILE", str(INSTANCE_DIR / "vyaparmitra.log"))
+).expanduser()
+LOG_FILE.parent.mkdir(parents=True, exist_ok=True)
 
 # ── Logging ────────────────────────────────────────────────────────────────
 logging.basicConfig(
@@ -32,24 +42,87 @@ logging.basicConfig(
     format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
     handlers=[
         logging.StreamHandler(),
-        logging.FileHandler(ROOT / "instance" / "vyaparmitra.log", encoding="utf-8"),
+        logging.FileHandler(LOG_FILE, encoding="utf-8"),
     ]
 )
 logger = logging.getLogger(__name__)
 
 # ── Flask app ──────────────────────────────────────────────────────────────
 app = Flask(__name__)
-app.secret_key = os.getenv("FLASK_SECRET_KEY", "local-dev-key-change-in-production")
+secret_key = os.getenv("FLASK_SECRET_KEY", "local-dev-key-change-in-production")
+if APP_ENV == "production" and (
+    len(secret_key) < 32
+    or secret_key == "local-dev-key-change-in-production"
+    or "replace-with" in secret_key.lower()
+):
+    raise RuntimeError(
+        "Production requires a unique FLASK_SECRET_KEY of at least 32 characters."
+    )
+app.secret_key = secret_key
 app.config["MAX_CONTENT_LENGTH"] = 8 * 1024 * 1024
 app.config["SESSION_COOKIE_HTTPONLY"] = True
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+secure_cookie = os.getenv(
+    "SESSION_COOKIE_SECURE",
+    "true" if APP_ENV == "production" else "false",
+).strip().lower()
+if secure_cookie not in {"true", "false", "1", "0", "yes", "no"}:
+    raise RuntimeError("SESSION_COOKIE_SECURE must be true or false.")
+app.config["SESSION_COOKIE_SECURE"] = secure_cookie in {"true", "1", "yes"}
+LOGIN_IP_MAX_ATTEMPTS = int(os.getenv("LOGIN_IP_MAX_ATTEMPTS", "20"))
+LOGIN_IP_WINDOW_SECONDS = int(os.getenv("LOGIN_IP_WINDOW_SECONDS", "900"))
+if not 1 <= LOGIN_IP_MAX_ATTEMPTS <= 100:
+    raise RuntimeError("LOGIN_IP_MAX_ATTEMPTS must be between 1 and 100.")
+if not 60 <= LOGIN_IP_WINDOW_SECONDS <= 86400:
+    raise RuntimeError("LOGIN_IP_WINDOW_SECONDS must be between 60 and 86400.")
 
-DB      = ROOT / "instance" / "vyaparmitra.db"
-UPLOADS = ROOT / "static" / "uploads"
-BACKUP_DIR = ROOT / "instance" / "backups"
+DB = Path(
+    os.getenv("DATABASE_PATH", str(INSTANCE_DIR / "vyaparmitra.db"))
+).expanduser()
+UPLOADS = Path(
+    os.getenv("UPLOADS_DIR", str(ROOT / "static" / "uploads"))
+).expanduser()
+BACKUP_DIR = Path(
+    os.getenv("BACKUP_DIR", str(INSTANCE_DIR / "backups"))
+).expanduser()
 UPLOADS.mkdir(parents=True, exist_ok=True)
 DB.parent.mkdir(parents=True, exist_ok=True)
 BACKUP_DIR.mkdir(parents=True, exist_ok=True)
+
+
+def format_inr(value) -> str:
+    amount = Decimal(str(value)).quantize(Decimal("0.01"))
+    sign = "-" if amount < 0 else ""
+    whole, paise = f"{abs(amount):.2f}".split(".")
+    if len(whole) > 3:
+        prefix, last_three = whole[:-3], whole[-3:]
+        groups = []
+        while prefix:
+            groups.insert(0, prefix[-2:])
+            prefix = prefix[:-2]
+        whole = ",".join(groups + [last_three])
+    return f"{sign}₹{whole}.{paise}"
+
+
+def format_indian_date(value) -> str:
+    try:
+        parsed = value if isinstance(value, date) else date.fromisoformat(str(value)[:10])
+    except (TypeError, ValueError):
+        return str(value)
+    return parsed.strftime("%d/%m/%Y")
+
+
+def format_indian_datetime(value) -> str:
+    try:
+        parsed = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+    except (TypeError, ValueError):
+        return str(value)
+    return parsed.strftime("%d/%m/%Y, %I:%M %p")
+
+
+app.jinja_env.filters["inr"] = format_inr
+app.jinja_env.filters["india_date"] = format_indian_date
+app.jinja_env.filters["india_datetime"] = format_indian_datetime
 
 
 # ── Database ───────────────────────────────────────────────────────────────
@@ -84,6 +157,7 @@ def init_db():
           image    TEXT,
           tool_used TEXT,
           agent_name TEXT NOT NULL DEFAULT 'ai_saathi',
+          sources TEXT,
           created  TEXT NOT NULL,
           FOREIGN KEY(user_id) REFERENCES users(id));
 
@@ -103,12 +177,18 @@ def init_db():
           window_started INTEGER NOT NULL,
           request_count INTEGER NOT NULL);
 
+        CREATE TABLE IF NOT EXISTS login_attempt_limits(
+          client_key TEXT PRIMARY KEY,
+          window_started INTEGER NOT NULL,
+          request_count INTEGER NOT NULL);
+
         CREATE TABLE IF NOT EXISTS inventory(
           id       INTEGER PRIMARY KEY AUTOINCREMENT,
           user_id  INTEGER NOT NULL,
           item     TEXT NOT NULL,
           quantity INTEGER NOT NULL DEFAULT 0,
           price    REAL NOT NULL DEFAULT 0,
+          purchase_price REAL NOT NULL DEFAULT 0,
           updated  TEXT NOT NULL,
           FOREIGN KEY(user_id) REFERENCES users(id));
 
@@ -119,6 +199,7 @@ def init_db():
           item_name      TEXT,
           quantity       INTEGER DEFAULT 1,
           price_per_unit REAL DEFAULT 0,
+          cost_per_unit  REAL,
           description    TEXT NOT NULL,
           amount         REAL NOT NULL,
           sold_on        TEXT NOT NULL,
@@ -177,6 +258,12 @@ def init_db():
         CREATE INDEX IF NOT EXISTS idx_ct_vendor   ON credit_transactions(vendor_id);
         CREATE INDEX IF NOT EXISTS idx_ct_customer ON credit_transactions(customer_id);
         CREATE INDEX IF NOT EXISTS idx_ct_date     ON credit_transactions(transaction_date);
+        CREATE INDEX IF NOT EXISTS idx_inventory_user_item
+          ON inventory(user_id, item);
+        CREATE INDEX IF NOT EXISTS idx_inventory_user_quantity
+          ON inventory(user_id, quantity);
+        CREATE INDEX IF NOT EXISTS idx_sales_user_sold_on
+          ON sales(user_id, sold_on);
         """)
 
         # Migration: add new columns to sales table if they don't exist
@@ -186,9 +273,19 @@ def init_db():
             ("item_name",      "TEXT"),
             ("quantity",       "INTEGER DEFAULT 1"),
             ("price_per_unit", "REAL DEFAULT 0"),
+            ("cost_per_unit",  "REAL"),
         ]:
             if col not in existing:
                 c.execute(f"ALTER TABLE sales ADD COLUMN {col} {definition}")
+
+        existing_inventory = {
+            row[1] for row in c.execute("PRAGMA table_info(inventory)")
+        }
+        if "purchase_price" not in existing_inventory:
+            c.execute(
+                "ALTER TABLE inventory ADD COLUMN purchase_price "
+                "REAL NOT NULL DEFAULT 0"
+            )
 
         # Migration: add tool_used to chats if missing
         existing_chats = {r[1] for r in c.execute("PRAGMA table_info(chats)")}
@@ -198,12 +295,22 @@ def init_db():
             c.execute(
                 "ALTER TABLE chats ADD COLUMN agent_name TEXT NOT NULL DEFAULT 'ai_saathi'"
             )
+        if "sources" not in existing_chats:
+            c.execute("ALTER TABLE chats ADD COLUMN sources TEXT")
+        c.execute(
+            "CREATE INDEX IF NOT EXISTS idx_chats_user_agent "
+            "ON chats(user_id, agent_name, id)"
+        )
         now = int(time.time())
         c.execute(
             "DELETE FROM pending_registrations WHERE expires_at<=?", (now,)
         )
         c.execute(
             "DELETE FROM otp_request_limits WHERE window_started<?",
+            (now - 86400,),
+        )
+        c.execute(
+            "DELETE FROM login_attempt_limits WHERE window_started<?",
             (now - 86400,),
         )
 
@@ -256,18 +363,19 @@ def _otp_digest(salt: str, code: str) -> str:
     ).hexdigest()
 
 
-def _otp_client_key(remote_addr: str) -> str:
+def _request_limit_client_key(namespace: str, remote_addr: str) -> str:
     secret = app.secret_key
     key = secret if isinstance(secret, bytes) else str(secret).encode("utf-8")
     return hmac.new(
-        key, (remote_addr or "unknown").encode("utf-8"), hashlib.sha256,
+        key, f"{namespace}:{remote_addr or 'unknown'}".encode("utf-8"),
+        hashlib.sha256,
     ).hexdigest()
 
 
 def consume_otp_request(remote_addr: str) -> tuple[bool, int]:
     policy = get_otp_policy()
     now = int(time.time())
-    client_key = _otp_client_key(remote_addr)
+    client_key = _request_limit_client_key("otp", remote_addr)
     with get_db() as c:
         c.execute("BEGIN IMMEDIATE")
         c.execute(
@@ -297,6 +405,37 @@ def consume_otp_request(remote_addr: str) -> tuple[bool, int]:
     return True, 0
 
 
+def consume_login_attempt(remote_addr: str) -> tuple[bool, int]:
+    now = int(time.time())
+    client_key = _request_limit_client_key("login", remote_addr)
+    with get_db() as c:
+        c.execute("BEGIN IMMEDIATE")
+        row = c.execute(
+            "SELECT window_started,request_count FROM login_attempt_limits "
+            "WHERE client_key=?",
+            (client_key,),
+        ).fetchone()
+        if not row or now - row["window_started"] >= LOGIN_IP_WINDOW_SECONDS:
+            c.execute(
+                "INSERT INTO login_attempt_limits(client_key,window_started,request_count) "
+                "VALUES(?,?,1) ON CONFLICT(client_key) DO UPDATE SET "
+                "window_started=excluded.window_started,request_count=1",
+                (client_key, now),
+            )
+            return True, 0
+        if row["request_count"] >= LOGIN_IP_MAX_ATTEMPTS:
+            wait = max(
+                1, LOGIN_IP_WINDOW_SECONDS - (now - row["window_started"]),
+            )
+            return False, wait
+        c.execute(
+            "UPDATE login_attempt_limits SET request_count=request_count+1 "
+            "WHERE client_key=?",
+            (client_key,),
+        )
+    return True, 0
+
+
 # ── Auth helpers ───────────────────────────────────────────────────────────
 
 def login_required(fn):
@@ -308,6 +447,34 @@ def login_required(fn):
     return wrapped
 
 
+def get_csrf_token() -> str:
+    token = session.get("_csrf_token")
+    if not token:
+        token = secrets.token_urlsafe(32)
+        session["_csrf_token"] = token
+    return token
+
+
+@app.before_request
+def protect_state_changes():
+    if request.method != "POST" or app.testing:
+        return None
+    expected = session.get("_csrf_token")
+    supplied = (
+        request.headers.get("X-CSRF-Token")
+        or request.form.get("csrf_token")
+        or ""
+    )
+    if expected and hmac.compare_digest(str(expected), str(supplied)):
+        return None
+    if request.is_json or request.path.startswith("/api/"):
+        return jsonify(
+            ok=False,
+            error="Security token expired. Refresh the page and try again.",
+        ), 400
+    return render_template("400.html"), 400
+
+
 @app.context_processor
 def shared_context():
     user = None
@@ -317,14 +484,16 @@ def shared_context():
                 "SELECT id,name,shop,email,language,role FROM users WHERE id=?",
                 (session["uid"],)
             ).fetchone()
-    return {"current_user": user}
+    return {"current_user": user, "csrf_token": get_csrf_token}
 
 
 # ── Routes: auth ──────────────────────────────────────────────────────────
 
 @app.route("/")
 def index():
-    return redirect(url_for("dashboard") if session.get("uid") else url_for("login"))
+    if session.get("uid"):
+        return redirect(url_for("dashboard"))
+    return render_template("landing.html")
 
 
 @app.route("/register", methods=["GET", "POST"])
@@ -640,6 +809,17 @@ def cancel_registration():
 @app.route("/login", methods=["GET", "POST"])
 def login():
     if request.method == "POST":
+        allowed, wait = consume_login_attempt(request.remote_addr or "")
+        if not allowed:
+            flash(
+                f"Too many login attempts. Try again in {max(1, (wait + 59) // 60)} minutes.",
+                "error",
+            )
+            return (
+                render_template("login.html"),
+                429,
+                {"Retry-After": str(wait)},
+            )
         email = request.form.get("email", "").strip().lower()
         with get_db() as c:
             user = c.execute("SELECT * FROM users WHERE email=?", (email,)).fetchone()
@@ -652,7 +832,7 @@ def login():
     return render_template("login.html")
 
 
-@app.route("/logout")
+@app.route("/logout", methods=["POST"])
 def logout():
     if session.get("uid"):
         log_event(session["uid"], "Logged out")
@@ -673,6 +853,8 @@ def dashboard():
                            stock_count=summary["stock_count"],
                            sales_total=summary["sales_total"],
                            today_total=summary["today_total"],
+                           month_profit=summary["month_profit"],
+                           month_profit_records=summary["month_profit_records"],
                            recent=summary["recent"], low_stock=summary["low_stock"],
                            total_items=summary["total_items"],
                            udhaar_outstanding=summary["udhaar_outstanding"],
@@ -840,20 +1022,33 @@ def _handle_agent_chat(agent_name=None):
 
     # Output guardrail
     answer = filter_output(answer)
+    raw_sources = (
+        result.get("tool_result", {}).get("sources", [])
+        if isinstance(result.get("tool_result"), dict) else []
+    )
+    sources = [
+        {"source": source["source"], "chunk": source["chunk"]}
+        for source in raw_sources
+        if isinstance(source, dict)
+        and isinstance(source.get("source"), str)
+        and isinstance(source.get("chunk"), int)
+    ]
 
     # Persist chat
     owner = agent_name or "ai_saathi"
     with get_db() as c:
         c.execute(
-            "INSERT INTO chats(user_id,question,answer,image,tool_used,agent_name,created) "
-            "VALUES(?,?,?,?,?,?,?)",
+            "INSERT INTO chats(user_id,question,answer,image,tool_used,agent_name,sources,created) "
+            "VALUES(?,?,?,?,?,?,?,?)",
             (uid, message, answer, image_name, tool_used, owner,
+             json.dumps(sources, ensure_ascii=False),
              datetime.now().isoformat(timespec="seconds"))
         )
     log_event(uid, f"Used {owner} agent{' [tool:' + tool_used + ']' if tool_used else ''}")
 
     return jsonify(
         ok=True, answer=answer, tool_used=tool_used, agent_name=owner,
+        sources=sources,
         needs_confirmation=bool(result.get("needs_confirmation")),
         cancelled=bool(result.get("cancelled")),
         operation_success=(
@@ -898,13 +1093,15 @@ def inventory():
         try:
             qty   = int(request.form.get("quantity", "0"))
             price = float(request.form.get("price", "0"))
+            purchase_price = float(request.form.get("purchase_price", "0"))
         except ValueError:
             flash("Quantity aur price valid number hone chahiye.", "error")
             return redirect(url_for("inventory"))
         with get_db() as c:
             result = agent.run(
                 c, uid, "create_inventory_record",
-                {"item_name": item, "quantity": qty, "price": price},
+                {"item_name": item, "quantity": qty, "price": price,
+                 "purchase_price": purchase_price},
             )
         if result.get("success"):
             log_event(uid, f"Added inventory: {item}")
@@ -914,8 +1111,17 @@ def inventory():
         return redirect(url_for("inventory"))
     with get_db() as c:
         items = agent.run(c, uid, "get_inventory", {})["items"]
+    inventory_stats = {
+        "products": len(items),
+        "units": sum(item["quantity"] for item in items),
+        "retail_value": sum(item["quantity"] * item["price"] for item in items),
+        "purchase_value": sum(
+            item["quantity"] * item["purchase_price"]
+            for item in items if item["purchase_price"] > 0
+        ),
+    }
     return render_template(
-        "inventory.html", items=items,
+        "inventory.html", items=items, inventory_stats=inventory_stats,
         agent_history=get_agent_chat_history(uid, "inventory"),
     )
 
@@ -927,13 +1133,15 @@ def edit_inventory(item_id):
     try:
         qty   = int(request.form.get("quantity", "0"))
         price = float(request.form.get("price", "0"))
+        purchase_price = float(request.form.get("purchase_price", "0"))
     except ValueError:
         flash("Valid number daalo.", "error")
         return redirect(url_for("inventory"))
     with get_db() as c:
         result = ORCHESTRATOR.agents["inventory"].run(
             c, uid, "update_inventory_item",
-            {"item_id": item_id, "quantity": qty, "price": price},
+            {"item_id": item_id, "quantity": qty, "price": price,
+             "purchase_price": purchase_price},
         )
     if result.get("success"):
         log_event(uid, f"Updated inventory id={item_id}")
@@ -991,8 +1199,59 @@ def sales():
         rows, total, today = ledger["rows"], ledger["total"], ledger["today"]
     return render_template(
         "sales.html", rows=rows, total=total, today=today,
+        profit_total=ledger["profit_total"],
         agent_history=get_agent_chat_history(uid, "sales"),
     )
+
+
+@app.route("/sales/export.csv")
+@login_required
+def sales_export():
+    with get_db() as c:
+        rows = c.execute(
+            "SELECT description,item_name,quantity,price_per_unit,cost_per_unit,"
+            "amount,sold_on FROM sales WHERE user_id=? ORDER BY sold_on DESC,id DESC",
+            (session["uid"],),
+        ).fetchall()
+
+    def safe_csv_text(value):
+        text = "" if value is None else str(value)
+        if text.startswith(("=", "+", "-", "@", "\t", "\r")):
+            return "'" + text
+        return text
+
+    output = io.StringIO(newline="")
+    writer = csv.writer(output)
+    writer.writerow([
+        "Date", "Description", "Item", "Quantity",
+        "Selling price per unit (INR)", "Purchase cost per unit (INR)",
+        "Revenue (INR)", "Estimated profit (INR)",
+    ])
+    for row in rows:
+        quantity = row["quantity"]
+        cost = row["cost_per_unit"]
+        profit = (
+            round(row["amount"] - cost * quantity, 2)
+            if cost is not None and quantity is not None else ""
+        )
+        writer.writerow([
+            safe_csv_text(row["sold_on"]),
+            safe_csv_text(row["description"]),
+            safe_csv_text(row["item_name"]),
+            quantity if quantity is not None else "",
+            row["price_per_unit"] if row["price_per_unit"] else "",
+            cost if cost is not None else "",
+            row["amount"],
+            profit,
+        ])
+
+    response = make_response("\ufeff" + output.getvalue())
+    response.headers["Content-Type"] = "text/csv; charset=utf-8"
+    response.headers["Content-Disposition"] = (
+        'attachment; filename="vyaparmitra-sales.csv"'
+    )
+    response.headers["Cache-Control"] = "no-store"
+    return response
 
 
 # ── Routes: Udhaar (Credit) Management ───────────────────────────────────
@@ -1203,7 +1462,31 @@ def api_analytics_summary():
         result = ORCHESTRATOR.get_overview_summary(
             c, uid, "get_analytics_summary"
         )
-    return jsonify(ok=True, inventory=result["inventory"], sales=result["sales"])
+        today = date.today()
+        start = today - timedelta(days=6)
+        end = today + timedelta(days=1)
+        rows = c.execute(
+            "SELECT substr(sold_on,1,10) AS sale_date,COALESCE(SUM(amount),0) AS total "
+            "FROM sales WHERE user_id=? AND sold_on>=? AND sold_on<? "
+            "GROUP BY substr(sold_on,1,10)",
+            (uid, start.isoformat(), end.isoformat()),
+        ).fetchall()
+    totals_by_date = {row["sale_date"]: round(row["total"], 2) for row in rows}
+    daily_sales = [
+        {
+            "date": (start + timedelta(days=offset)).isoformat(),
+            "total": totals_by_date.get(
+                (start + timedelta(days=offset)).isoformat(), 0,
+            ),
+        }
+        for offset in range(7)
+    ]
+    return jsonify(
+        ok=True,
+        inventory=result["inventory"],
+        sales=result["sales"],
+        daily_sales=daily_sales,
+    )
 
 
 # ── Routes: backup ────────────────────────────────────────────────────────
@@ -1279,8 +1562,15 @@ def admin():
 
 @app.route("/health")
 def health():
+    try:
+        with get_db() as c:
+            c.execute("SELECT 1").fetchone()
+    except sqlite3.Error:
+        logger.exception("Health check could not reach the application database.")
+        return jsonify(status="unhealthy", database="unavailable"), 503
     return jsonify(
         status="ok",
+        database="ok",
         app="VyaparMitra AI",
         version="4.0",
         rag_enabled=True,
@@ -1316,5 +1606,8 @@ def server_error(_):
 init_db()
 
 if __name__ == "__main__":
-    debug = os.getenv("FLASK_DEBUG", "false").lower() == "true"
+    debug = (
+        APP_ENV != "production"
+        and os.getenv("FLASK_DEBUG", "false").lower() == "true"
+    )
     app.run(host="127.0.0.1", port=int(os.getenv("PORT", "5000")), debug=debug)

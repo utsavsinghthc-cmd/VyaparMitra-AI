@@ -201,6 +201,17 @@ class SalesAgent(BaseAgent):
                 price = float(price_value)
             except (TypeError, ValueError):
                 return {"success": False, "error": "Quantity aur price valid numbers hone chahiye."}
+            cost_value = params.get("cost_per_unit")
+            try:
+                cost = float(cost_value) if cost_value is not None else None
+            except (TypeError, ValueError):
+                return {"success": False, "error": "Purchase cost valid number hona chahiye."}
+            if cost is not None and (
+                not math.isfinite(cost) or cost < 0
+            ):
+                return {"success": False, "error": "Purchase cost valid non-negative number hona chahiye."}
+            if cost == 0:
+                cost = None
             if not item:
                 return {"success": False, "error": "Kaunsa item becha? Product ka naam bataiye."}
             if isinstance(quantity_value, bool) or qty <= 0:
@@ -218,8 +229,9 @@ class SalesAgent(BaseAgent):
             item_id = params.get("item_id")
             cursor = db_conn.execute(
                 "INSERT INTO sales(user_id,item_id,item_name,quantity,price_per_unit,"
-                "description,amount,sold_on) VALUES(?,?,?,?,?,?,?,?)",
-                (vendor_id, item_id, item, qty, price, description, total, now),
+                "cost_per_unit,description,amount,sold_on) "
+                "VALUES(?,?,?,?,?,?,?,?,?)",
+                (vendor_id, item_id, item, qty, price, cost, description, total, now),
             )
             saved = db_conn.execute(
                 "SELECT id,amount FROM sales WHERE id=? AND user_id=?",
@@ -248,8 +260,15 @@ class SalesAgent(BaseAgent):
                 "SELECT COALESCE(SUM(amount),0) FROM sales WHERE user_id=?",
                 (vendor_id,),
             ).fetchone()[0]
+            profit = db_conn.execute(
+                "SELECT COUNT(*),COALESCE(SUM(amount-cost_per_unit*quantity),0) "
+                "FROM sales WHERE user_id=? AND cost_per_unit IS NOT NULL "
+                "AND quantity IS NOT NULL",
+                (vendor_id,),
+            ).fetchone()
             return {"success": True, "rows": rows, "total": total,
-                    "today": tool_get_daily_sales(db_conn, vendor_id)["total"]}
+                    "today": tool_get_daily_sales(db_conn, vendor_id)["total"],
+                    "profit_total": round(profit[1], 2) if profit[0] else None}
         if tool_name == "record_manual_sale":
             description = str(params.get("description") or "").strip()
             item_name = str(params.get("item_name") or "").strip() or None
@@ -273,6 +292,28 @@ class SalesAgent(BaseAgent):
             if not math.isfinite(amount) or amount <= 0:
                 return {"success": False, "error": "Sale amount positive valid number hona chahiye."}
             amount = round(amount, 2)
+            item_id = params.get("item_id")
+            if item_id is not None and (
+                isinstance(item_id, bool) or not isinstance(item_id, int) or item_id <= 0
+            ):
+                return {"success": False, "error": "Valid inventory item zaroori hai."}
+            try:
+                unit_price = (
+                    float(params.get("price_per_unit"))
+                    if params.get("price_per_unit") is not None
+                    else amount / quantity if quantity else 0
+                )
+                cost = (
+                    float(params.get("cost_per_unit"))
+                    if params.get("cost_per_unit") is not None else None
+                )
+            except (TypeError, ValueError, OverflowError):
+                return {"success": False, "error": "Per-unit prices valid numbers hone chahiye."}
+            if (not math.isfinite(unit_price) or unit_price < 0
+                    or (cost is not None and (not math.isfinite(cost) or cost < 0))):
+                return {"success": False, "error": "Per-unit prices valid non-negative numbers hone chahiye."}
+            if cost == 0:
+                cost = None
             if not description:
                 description = "Sale" + (
                     f": {item_name}" if item_name else ""
@@ -314,9 +355,10 @@ class SalesAgent(BaseAgent):
 
             try:
                 cursor = db_conn.execute(
-                    "INSERT INTO sales(user_id,item_name,quantity,description,amount,sold_on) "
-                    "VALUES(?,?,?,?,?,?)",
-                    (vendor_id, item_name, quantity, description, amount, sold_on),
+                    "INSERT INTO sales(user_id,item_id,item_name,quantity,price_per_unit,"
+                    "cost_per_unit,description,amount,sold_on) VALUES(?,?,?,?,?,?,?,?,?)",
+                    (vendor_id, item_id, item_name, quantity, unit_price, cost,
+                     description, amount, sold_on),
                 )
                 sale_id = cursor.lastrowid
                 if idempotency_key:
@@ -331,9 +373,7 @@ class SalesAgent(BaseAgent):
                 ).fetchone()
                 if not saved or round(saved["amount"], 2) != amount:
                     raise sqlite3.IntegrityError("Sale save verification failed.")
-                db_conn.commit()
             except sqlite3.Error:
-                db_conn.rollback()
                 raise
             return {
                 "success": True,

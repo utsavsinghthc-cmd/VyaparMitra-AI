@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% block title %}VyaparMitra AI — A clearer view of your business{% endblock %}
+{% block auth %}
+<header class="site-header">
+  <a class="brand site-brand" href="{{ url_for('index') }}">
+    <span class="brand-mark" aria-hidden="true">व</span>
+    <span class="brand-copy">VyaparMitra<small>BUSINESS WORKSPACE</small></span>
+  </a>
+  <nav class="site-nav" aria-label="Main navigation">
+    <a href="#agents">AI agents</a>
+    <a href="#features">Features</a>
+    <a href="#technology">Technology</a>
+  </nav>
+  <div class="site-actions">
+    <a class="site-login" href="{{ url_for('login') }}">Log in</a>
+    <a class="button button-primary button-small" href="{{ url_for('register') }}">Create account</a>
+    <button class="icon-button" type="button" data-theme-toggle aria-label="Switch to dark theme" title="Switch theme"><svg class="icon"><use href="#icon-moon"/></svg></button>
+  </div>
+</header>
+
+<main class="landing-main">
+  <section class="landing-hero">
+    <div class="hero-copy">
+      <p class="eyebrow"><span class="eyebrow-dot"></span> A business companion built for local commerce</p>
+      <h1>Run your business with a little more <em>clarity.</em></h1>
+      <p class="hero-description">Keep inventory, sales, customer credit and practical guidance together in one Hindi-friendly workspace.</p>
+      <div class="hero-actions">
+        <a class="button button-primary" href="{{ url_for('dashboard') }}">Launch workspace <svg class="icon"><use href="#icon-arrow"/></svg></a>
+        <a class="button button-secondary" href="#agents">Explore the agents</a>
+      </div>
+      <div class="hero-note"><svg class="icon"><use href="#icon-shield"/></svg><span>Your business records stay in your authenticated account.</span></div>
+    </div>
+    <div class="preview-card" aria-label="Interactive product preview">
+      <div class="preview-topbar">
+        <div class="preview-brand"><span class="preview-mark">व</span><strong>Workspace preview</strong></div>
+        <span class="preview-caption">Sample interface · not live business data</span>
+      </div>
+      <div class="preview-content">
+        <div class="preview-sidebar" aria-hidden="true"><span class="preview-side-active"></span><i></i><i></i><i></i><i></i></div>
+        <div class="preview-workspace">
+          <div class="preview-heading"><span class="eyebrow">YOUR BUSINESS WORKSPACE</span><h2 data-preview-title>Overview Agent</h2></div>
+          <div class="preview-summary">
+            <div class="preview-summary-card"><span>SALES &amp; ACTIVITY</span><i></i></div>
+            <div class="preview-summary-card"><span>STOCK HEALTH</span><i></i></div>
+          </div>
+          <div class="preview-agent">
+            <span class="preview-agent-icon"><svg class="icon"><use href="#icon-overview"/></svg></span>
+            <div><strong data-preview-agent>Overview Agent</strong><p data-preview-description>Read-only summaries based on your saved sales, inventory and udhaar records.</p></div>
+          </div>
+          <div class="preview-tabs" role="tablist" aria-label="Preview an AI agent">
+            <button type="button" role="tab" aria-selected="true" data-preview-tab="overview">Overview</button>
+            <button type="button" role="tab" aria-selected="false" data-preview-tab="inventory">Inventory</button>
+            <button type="button" role="tab" aria-selected="false" data-preview-tab="sales">Sales</button>
+            <button type="button" role="tab" aria-selected="false" data-preview-tab="udhaar">Udhaar</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="trust-strip" aria-label="Product foundations">
+    <span>Built on familiar, practical tools</span>
+    <strong>Flask</strong><i></i><strong>SQLite</strong><i></i><strong>Local BM25 retrieval</strong><i></i><strong>IBM watsonx.ai</strong>
+  </section>
+
+  <section class="landing-section" id="agents">
+    <div class="section-heading">
+      <p class="eyebrow">SIX FOCUSED WORKSPACES</p>
+      <h2>One saathi, six useful roles.</h2>
+      <p>Each agent has a clear job, relevant business tools and access limited to its section.</p>
+    </div>
+    <div class="agent-grid">
+      <article class="agent-card agent-overview"><span class="agent-icon"><svg class="icon"><use href="#icon-overview"/></svg></span><h3>Overview Agent</h3><p>Review sales, stock and outstanding credit from your saved records.</p></article>
+      <article class="agent-card agent-saathi"><span class="agent-icon"><svg class="icon"><use href="#icon-saathi"/></svg></span><h3>AI Saathi Agent</h3><p>Ask business questions in Hindi, Hinglish or English, with local knowledge references.</p></article>
+      <article class="agent-card agent-inventory"><span class="agent-icon"><svg class="icon"><use href="#icon-inventory"/></svg></span><h3>Inventory Agent</h3><p>Maintain products, quantities and prices, and keep an eye on low stock.</p></article>
+      <article class="agent-card agent-sales"><span class="agent-icon"><svg class="icon"><use href="#icon-sales"/></svg></span><h3>Sales Ledger Agent</h3><p>Record sales, review your ledger and coordinate tracked stock updates.</p></article>
+      <article class="agent-card agent-udhaar"><span class="agent-icon"><svg class="icon"><use href="#icon-udhaar"/></svg></span><h3>Udhaar Agent</h3><p>Keep customer credit balances, repayments and history organized.</p></article>
+      <article class="agent-card agent-profile"><span class="agent-icon"><svg class="icon"><use href="#icon-profile"/></svg></span><h3>Profile Agent</h3><p>Manage your business details and language preferences securely.</p></article>
+    </div>
+  </section>
+
+  <section class="feature-band" id="features">
+    <div><p class="eyebrow">MADE FOR DAILY BUSINESS</p><h2>Useful tools, without the extra noise.</h2></div>
+    <ul>
+      <li><svg class="icon"><use href="#icon-check"/></svg><span>Sales and inventory records stored in a vendor-scoped workspace.</span></li>
+      <li><svg class="icon"><use href="#icon-check"/></svg><span>Confirmations before supported AI-assisted record changes.</span></li>
+      <li><svg class="icon"><use href="#icon-check"/></svg><span>Voice input and read-aloud where your browser supports them.</span></li>
+      <li><svg class="icon"><use href="#icon-check"/></svg><span>Responsive layouts for desktop and mobile screens.</span></li>
+      <li><svg class="icon"><use href="#icon-check"/></svg><span>Practical guidance grounded in a local BM25 knowledge base.</span></li>
+    </ul>
+  </section>
+
+  <section class="technology-section" id="technology">
+    <div class="section-heading">
+      <p class="eyebrow">TECHNOLOGY</p>
+      <h2>Open, understandable foundations.</h2>
+      <p>The application uses Flask, SQLite and local BM25-style retrieval. Conversational responses can use Meta Llama 3.3 70B through IBM watsonx.ai when the owner configures valid credentials server-side.</p>
+    </div>
+    <p class="technology-note">IBM watsonx.ai and Meta Llama are identified as technologies used by this project. This product is not an official IBM product or endorsement.</p>
+  </section>
+
+  <section class="closing-cta">
+    <div><p class="eyebrow">YOUR NEXT STEP</p><h2>Bring your business workspace together.</h2></div>
+    <a class="button button-light" href="{{ url_for('dashboard') }}">Launch workspace <svg class="icon"><use href="#icon-arrow"/></svg></a>
+  </section>
+</main>
+<footer class="site-footer">
+  <a class="brand footer-brand" href="{{ url_for('index') }}"><span class="brand-mark" aria-hidden="true">व</span><span class="brand-copy">VyaparMitra<small>BUSINESS WORKSPACE</small></span></a>
+  <p>Designed and developed by <strong>Utsav Singh</strong><br>Team <strong>Rising Code Brain</strong></p>
+  <p class="footer-disclaimer">Business guidance is informational. Verify important financial and scheme details with trusted sources.</p>
+</footer>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/landing.js') }}" defer></script>
+{% endblock %}

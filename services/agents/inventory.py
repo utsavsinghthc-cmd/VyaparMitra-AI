@@ -34,18 +34,23 @@ class InventoryAgent(BaseAgent):
         item = str(params.get("item_name") or "").strip()
         qty = params.get("quantity")
         price = params.get("price_per_unit") if params.get("price_per_unit") is not None else params.get("price")
+        purchase_price = params.get("purchase_price")
 
-        if isinstance(qty, bool) or isinstance(price, bool):
-            return {"success": False, "error": "Quantity aur price valid number hone chahiye."}
+        if any(isinstance(value, bool) for value in (qty, price, purchase_price)):
+            return {"success": False, "error": "Quantity aur prices valid numbers hone chahiye."}
         try:
             if qty is not None and not float(qty).is_integer():
                 return {"success": False, "error": "Quantity whole number honi chahiye."}
             qty = int(qty) if qty is not None else None
             price = float(price) if price is not None else None
+            purchase_price = float(purchase_price) if purchase_price is not None else None
         except (TypeError, ValueError):
             return {"success": False, "error": "Quantity ya price valid number nahi hai."}
-        if price is not None and not math.isfinite(price):
-            return {"success": False, "error": "Price finite valid number hona chahiye."}
+        if any(
+            value is not None and not math.isfinite(value)
+            for value in (price, purchase_price)
+        ):
+            return {"success": False, "error": "Prices finite valid numbers hone chahiye."}
 
         if tool_name == "get_inventory":
             return tool_get_inventory(db_conn, vendor_id)
@@ -56,13 +61,17 @@ class InventoryAgent(BaseAgent):
         if tool_name == "add_product":
             if not item or qty is None or price is None:
                 return {"success": False, "error": "Product, quantity aur price sab zaroori hain."}
-            return tool_add_product(db_conn, vendor_id, item, qty, price)
+            return tool_add_product(
+                db_conn, vendor_id, item, qty, price, purchase_price or 0,
+            )
         if tool_name == "create_inventory_record":
-            if not item or qty is None or price is None or qty < 0 or price < 0:
+            if (not item or qty is None or price is None or qty < 0 or price < 0
+                    or (purchase_price is not None and purchase_price < 0)):
                 return {"success": False, "error": "Valid product, quantity aur price zaroori hain."}
             cursor = db_conn.execute(
-                "INSERT INTO inventory(user_id,item,quantity,price,updated) VALUES(?,?,?,?,?)",
-                (vendor_id, item, qty, price,
+                "INSERT INTO inventory(user_id,item,quantity,price,purchase_price,updated) "
+                "VALUES(?,?,?,?,?,?)",
+                (vendor_id, item, qty, price, purchase_price or 0,
                  datetime.now().isoformat(timespec="seconds")),
             )
             db_conn.commit()
@@ -78,12 +87,15 @@ class InventoryAgent(BaseAgent):
         if tool_name == "update_inventory_item":
             item_id = params.get("item_id")
             if (isinstance(item_id, bool) or not isinstance(item_id, int)
-                    or qty is None or price is None or qty < 0 or price < 0):
+                    or qty is None or price is None or qty < 0 or price < 0
+                    or (purchase_price is not None and purchase_price < 0)):
                 return {"success": False, "error": "Valid item, quantity aur price zaroori hain."}
             cursor = db_conn.execute(
-                "UPDATE inventory SET quantity=?,price=?,updated=? "
+                "UPDATE inventory SET quantity=?,price=?,"
+                "purchase_price=COALESCE(?,purchase_price),updated=? "
                 "WHERE id=? AND user_id=?",
-                (qty, price, datetime.now().isoformat(timespec="seconds"), item_id, vendor_id),
+                (qty, price, purchase_price,
+                 datetime.now().isoformat(timespec="seconds"), item_id, vendor_id),
             )
             db_conn.commit()
             return {"success": cursor.rowcount == 1,
@@ -129,7 +141,7 @@ class InventoryAgent(BaseAgent):
             if not item:
                 return {"success": False, "error": "Product ka naam zaroori hai."}
             row = db_conn.execute(
-                "SELECT id,item,quantity FROM inventory "
+                "SELECT id,item,quantity,purchase_price FROM inventory "
                 "WHERE user_id=? AND LOWER(item) LIKE ? ORDER BY id LIMIT 1",
                 (vendor_id, f"%{item.lower()}%"),
             ).fetchone()

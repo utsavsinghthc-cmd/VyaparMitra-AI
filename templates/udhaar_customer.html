@@ -7,18 +7,18 @@
   <article class="{% if outstanding > 0 %}udhaar-stat-warn{% endif %}">
     <small>OUTSTANDING BALANCE</small>
     <strong class="{% if outstanding > 0 %}udhaar-amt-warn{% else %}udhaar-amt-ok{% endif %}">
-      ₹{{"%.2f"|format(outstanding)}}
+      {{ outstanding|inr }}
     </strong>
     <p>{% if outstanding <= 0 %}✓ Fully settled{% else %}Amount still pending{% endif %}</p>
   </article>
   <article>
     <small>TOTAL CREDIT GIVEN</small>
-    <strong>₹{{"%.2f"|format(total_credit)}}</strong>
+    <strong>{{ total_credit|inr }}</strong>
     <p>Lifetime credit entries</p>
   </article>
   <article>
     <small>TOTAL REPAID</small>
-    <strong class="udhaar-amt-ok">₹{{"%.2f"|format(total_repaid)}}</strong>
+    <strong class="udhaar-amt-ok">{{ total_repaid|inr }}</strong>
     <p>Payments received</p>
   </article>
   <article>
@@ -34,9 +34,10 @@
   <article>
     <h3>💰 Payment Record Karein</h3>
     <form class="stackform" method="post" action="/udhaar/repay">
+      {% include "csrf_field.html" %}
       <input type="hidden" name="customer_id" value="{{cust.id}}">
       <div class="udhaar-balance-info">
-        Outstanding: <strong>₹{{"%.2f"|format(outstanding)}}</strong>
+        Outstanding: <strong>{{ outstanding|inr }}</strong>
       </div>
       <label>Payment Amount (₹) <span class="req">*</span></label>
       <input name="amount" type="number" min="0.01" max="{{outstanding}}" step="0.01" required placeholder="e.g. 200">
@@ -53,6 +54,7 @@
   <article>
     <h3>➕ Aur Udhaar Add Karein</h3>
     <form class="stackform" method="post" action="/udhaar/add">
+      {% include "csrf_field.html" %}
       <input type="hidden" name="customer_name" value="{{cust.customer_name}}">
       <input type="hidden" name="mobile" value="{{cust.mobile or ''}}">
       <label>Description</label>
@@ -94,7 +96,7 @@
         {% for t in txns %}
         <tr class="{% if t.is_void %}udhaar-row-void{% elif t.transaction_type == 'REPAYMENT' %}udhaar-row-repaid{% else %}udhaar-row-credit{% endif %}"
             id="txn-{{t.id}}">
-          <td class="small">{{t.transaction_date[:10]}}</td>
+          <td class="small">{{ t.transaction_date|india_date }}</td>
           <td>
             {% if t.transaction_type == 'CREDIT' %}
             <span class="udhaar-type-credit">↑ Credit</span>
@@ -107,7 +109,7 @@
             {% endif %}
           </td>
           <td><b {% if t.transaction_type == 'CREDIT' and not t.is_void %}class="udhaar-amt-warn"{% elif not t.is_void %}class="udhaar-amt-ok"{% endif %}>
-            ₹{{"%.2f"|format(t.amount)}}
+            {{ t.amount|inr }}
           </b></td>
           <td>{{t.description or '—'}}</td>
           <td class="small muted">{{t.due_date or '—'}}</td>
@@ -123,7 +125,8 @@
             {% if not t.is_void %}
             <button class="editbtn" onclick="toggleTxnEdit({{t.id}})">Edit</button>
             <form method="post" action="/udhaar/transaction/{{t.id}}/void" style="display:inline"
-                  onsubmit="return confirm('Is transaction ko void karna chahte hain? Yeh balance ko affect karega.')">
+                  data-confirm="Is transaction ko void karna chahte hain? Yeh balance ko affect karega.">
+              {% include "csrf_field.html" %}
               <button class="delete small">Void</button>
             </form>
             {% else %}
@@ -136,6 +139,7 @@
         <tr id="txn-edit-{{t.id}}" style="display:none" class="editrow">
           <td colspan="8">
             <form class="inlineform" method="post" action="/udhaar/edit/{{t.id}}">
+              {% include "csrf_field.html" %}
               <label>Description</label>
               <input name="description" value="{{t.description or ''}}" style="width:160px">
               <label>Notes</label>

@@ -48,7 +48,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const page = new DOMParser().parseFromString(
         await response.text(), "text/html",
       );
-      ["sales-today-total", "sales-all-time-total", "sales-ledger-rows"]
+      ["sales-today-total", "sales-all-time-total", "sales-profit-total", "sales-ledger-rows"]
         .forEach((id) => {
           const current = document.getElementById(id);
           const refreshed = page.getElementById(id);
@@ -79,7 +79,10 @@ document.addEventListener("DOMContentLoaded", () => {
         const response = await fetch(panel.dataset.endpoint, {
           method: "POST",
           credentials: "same-origin",
-          headers: { "Content-Type": "application/json" },
+          headers: {
+            "Content-Type": "application/json",
+            "X-CSRF-Token": document.querySelector('meta[name="csrf-token"]')?.content || "",
+          },
           body: JSON.stringify({ message, language: window.VM_LANG || "hi" }),
         });
         const result = await response.json();

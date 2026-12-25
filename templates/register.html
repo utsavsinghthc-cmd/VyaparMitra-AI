@@ -20,6 +20,7 @@
       The code expires soon; only a verified address can create an account.
     </p>
     <form method="post" action="{{ url_for('verify_registration') }}">
+      {% include "csrf_field.html" %}
       <label for="otp">Verification code</label>
       <input id="otp" name="otp" type="text" inputmode="numeric" pattern="[0-9]{6}"
              maxlength="6" autocomplete="one-time-code" required
@@ -27,9 +28,11 @@
       <button class="btn">Verify email　→</button>
     </form>
     <form method="post" action="{{ url_for('resend_registration_otp') }}" class="otp-actions">
+      {% include "csrf_field.html" %}
       <button class="textbtn" type="submit">Resend code</button>
     </form>
     <form method="post" action="{{ url_for('cancel_registration') }}">
+      {% include "csrf_field.html" %}
       <button class="textbtn" type="submit">Use a different email</button>
     </form>
     {% else %}
@@ -37,6 +40,7 @@
     <h2>Create your account.</h2>
     <p>Set up your vendor workspace and verify your email.</p>
     <form method="post" action="{{ url_for('register') }}">
+      {% include "csrf_field.html" %}
       <label for="name">Your name</label>
       <input id="name" name="name" required maxlength="100" placeholder="Full name">
       <label for="shop">Shop / business name</label>

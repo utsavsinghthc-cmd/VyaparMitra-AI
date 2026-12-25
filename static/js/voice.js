@@ -35,20 +35,20 @@
     recognition.interimResults = false;
     recognition.continuous = false;
     let active = false;
-    const originalLabel = button.textContent;
+    const originalLabel = button.getAttribute("aria-label") || "Voice input";
 
     const reset = () => {
       active = false;
       button.classList.remove("recording");
       button.setAttribute("aria-pressed", "false");
-      button.textContent = originalLabel;
+      button.setAttribute("aria-label", originalLabel);
     };
 
     recognition.onstart = () => {
       active = true;
       button.classList.add("recording");
       button.setAttribute("aria-pressed", "true");
-      button.textContent = "■ Stop";
+      button.setAttribute("aria-label", "Stop voice input");
     };
     recognition.onresult = (event) => {
       const transcript = event.results[0][0].transcript.trim();

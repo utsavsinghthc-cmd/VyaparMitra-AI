@@ -16,7 +16,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const scroll = () => { box.scrollTop = box.scrollHeight; };
 
   // ── Add message bubble ─────────────────────────────────────────────────
-  function add(text, who, toolUsed) {
+  function add(text, who, toolUsed, sources = []) {
     const d = document.createElement("div");
     d.className = who === "user" ? "usermsg" : "botmsg";
 
@@ -34,6 +34,22 @@ document.addEventListener("DOMContentLoaded", () => {
     p.style.whiteSpace = "pre-wrap";
     p.textContent = text;
     d.appendChild(p);
+
+    if (who === "bot" && Array.isArray(sources) && sources.length) {
+      const references = document.createElement("div");
+      references.className = "source-references";
+      const heading = document.createElement("strong");
+      heading.textContent = "Knowledge sources";
+      references.appendChild(heading);
+      sources.forEach((source) => {
+        if (!source || typeof source.source !== "string") return;
+        const label = document.createElement("span");
+        label.textContent = `${source.source}${Number.isInteger(source.chunk)
+          ? ` · passage ${source.chunk}` : ""}`;
+        references.appendChild(label);
+      });
+      if (references.childElementCount > 1) d.appendChild(references);
+    }
 
     box.appendChild(d);
     if (who === "bot" && window.VMAgentVoice) {
@@ -64,12 +80,12 @@ document.addEventListener("DOMContentLoaded", () => {
     // Client-side type validation (server also validates)
     const allowed = ["image/png", "image/jpeg", "image/jpg"];
     if (!allowed.includes(f.type)) {
-      alert("Sirf PNG aur JPG images allowed hain.");
+      showVoiceError("Sirf PNG aur JPG images allowed hain.");
       file.value = "";
       return;
     }
     if (f.size > 8 * 1024 * 1024) {
-      alert("Image 8 MB se chhoti honi chahiye.");
+      showVoiceError("Image 8 MB se chhoti honi chahiye.");
       file.value = "";
       return;
     }
@@ -83,7 +99,14 @@ document.addEventListener("DOMContentLoaded", () => {
     const fd = new FormData();
     fd.append("image", f);
     try {
-      const r = await fetch("/api/upload", { method: "POST", body: fd });
+      const r = await fetch("/api/upload", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: {
+          "X-CSRF-Token": document.querySelector('meta[name="csrf-token"]')?.content || "",
+        },
+        body: fd,
+      });
       const j = await r.json();
       if (!j.ok) throw new Error(j.error);
       imageName = j.name;
@@ -91,7 +114,7 @@ document.addEventListener("DOMContentLoaded", () => {
       if (pstatus) pstatus.textContent = "✅ Image ready";
     } catch (e) {
       clearImage();
-      alert("Image upload failed: " + e.message);
+      showVoiceError("Image upload failed: " + e.message);
     }
   };
 
@@ -139,7 +162,10 @@ document.addEventListener("DOMContentLoaded", () => {
       const r = await fetch(form.dataset.endpoint || "/api/chat", {
         method: "POST",
         credentials: "same-origin",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "X-CSRF-Token": document.querySelector('meta[name="csrf-token"]')?.content || "",
+        },
         body: JSON.stringify({ message: finalText, language: lang, image_name: imageName }),
       });
       const j = await r.json();
@@ -148,7 +174,7 @@ document.addEventListener("DOMContentLoaded", () => {
         throw new Error("The response did not come from the AI Saathi Agent.");
       }
       wait.remove();
-      add(j.answer, "bot", j.tool_used);
+      add(j.answer, "bot", j.tool_used, j.sources);
       clearImage();
     } catch (e) {
       wait.remove();

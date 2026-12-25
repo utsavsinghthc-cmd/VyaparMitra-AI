@@ -2,9 +2,15 @@
 {% block heading %}Profile & preferences{% endblock %}
 {% block body %}
 {% set agent_key = 'profile' %}
+{% set agent_icon = 'icon-profile' %}
 {% set agent_title = 'Profile Agent' %}
 {% set agent_description = 'Answer questions about your authenticated profile and update supported account preferences.' %}
 {% set agent_placeholder = 'Ask about your profile or update your name, shop or language…' %}
+{% set agent_suggestions = [
+  ('Show my profile', 'Mera profile dikhao.'),
+  ('Shop details', 'Meri dukaan ki details kya hain?'),
+  ('Language help', 'Meri language preference kya hai?')
+] %}
 {% include 'agent_panel.html' %}
 
 <div class="columns">
@@ -15,7 +21,7 @@
       <div><p>FULL NAME</p><b>{{user.name}}</b></div>
       <div><p>SHOP NAME</p><b>{{user.shop}}</b></div>
       <div><p>EMAIL</p><b>{{user.email}}</b></div>
-      <div><p>MEMBER SINCE</p><b>{{user.created[:10]}}</b></div>
+      <div><p>MEMBER SINCE</p><b>{{ user.created|india_date }}</b></div>
       <div><p>LANGUAGE PREFERENCE</p><b>{{user.language|upper}}</b></div>
       <div><p>ACCOUNT ROLE</p><b>{{user.role|capitalize}}</b></div>
     </div>
@@ -23,6 +29,7 @@
   <article>
     <h3>Update preferences</h3>
     <form method="post" class="stackform">
+      {% include "csrf_field.html" %}
       <label>Name</label>
       <input name="name" value="{{user.name}}" placeholder="Your full name">
       <label>Shop name</label>

@@ -1,108 +1,141 @@
-# VyaparMitra AI 4.0
+# VyaparMitra AI
 
-VyaparMitra AI is a Flask-based business companion for Indian vendors. It uses IBM watsonx.ai with Meta Llama 3.3 70B, SQLite and local BM25 RAG.
+A business workspace for Indian street vendors and small businesses, designed and developed by **Utsav Singh** with **Rising Code Brain**.
 
-## Six Dashboard Agents
+VyaparMitra AI keeps inventory, sales, customer credit and practical guidance in one Flask application. It retains the existing SQLite business data, local BM25 retrieval, six purpose-specific agents and optional IBM watsonx.ai / Meta Llama 3.3 70B integration.
 
-The application has exactly six section agents. Each has a dedicated module, role instruction and enforced tool allowlist under `services/agents/`.
+> IBM watsonx.ai and Meta Llama are technology attributions only. VyaparMitra AI is not an official IBM product and is not endorsed by IBM.
 
-| Dashboard section | Page / chat endpoint | Agent module | Responsibility |
-|---|---|---|---|
-| Overview | `/dashboard` · `/api/agents/overview/chat` | `overview.py` | Read-only dashboard totals, authorized sales/inventory/udhaar summaries and insights |
-| AI Saathi | `/assistant` · `/api/agents/ai_saathi/chat` | `ai_saathi.py` | Vendor conversation, Hindi/Hinglish/English guidance and BM25/RAG; section operations are routed by the orchestrator |
-| Inventory | `/inventory` · `/api/agents/inventory/chat` | `inventory.py` | Inventory reads, adds, edits, deletes, stock and low-stock checks |
-| Sales Ledger | `/sales` · `/api/agents/sales/chat` | `sales.py` | Manual and conversational sales recording, ledger and sales totals |
-| Udhaar | `/udhaar` · `/api/agents/udhaar/chat` | `udhaar.py` | Credit customers, balances, repayments, transaction history and audit |
-| Profile | `/profile` · `/api/agents/profile/chat` | `profile.py` | Authenticated vendor profile and supported preferences |
+## Product preview
 
-`services/orchestrator.py` is the central router and cross-agent coordinator. Its registry contains exactly these six agents; it sends section operations only to the owning agent and combines verified results for cross-section requests. All use the single IBM watsonx.ai client in `services/watsonx.py` (Meta Llama 3.3 70B). No additional model integrations are created.
+The public landing page includes an interactive, non-live workspace preview and a summary of all six agents. It does not contain customer data.
 
-Each dashboard page displays its own section agent panel. The authenticated `/api/agents/<agent_name>/chat` endpoint locks non-conversational requests to that agent's allowlist; AI Saathi can still delegate through the orchestrator. Chat history is stored and displayed per agent. `/api/chat` remains available for compatibility. Microphone and speech playback use browser Web Speech APIs where supported; voice input requires HTTPS or localhost and falls back to editable text.
+![VyaparMitra AI landing page](docs/screenshots/landing-page.png)
 
-The Sales Agent recognizes clear English, Hindi and Hinglish sale amounts, previews the amount for confirmation, and records the confirmed entry in the authenticated vendor's sales ledger. Item, quantity and customer details are optional; confirmation retries are idempotent.
+## Six dedicated agents
 
-The existing authorized, parameterized SQLite operations in `services/agent.py` are lower-level business services, not an additional AI agent or dispatcher.
+| Agent | Workspace | What it does |
+|---|---|---|
+| Overview Agent | `/dashboard` | Read-only sales, stock and udhaar summaries based on the signed-in vendor's records. |
+| AI Saathi Agent | `/assistant` | Hindi, Hinglish and English conversation, local BM25/RAG guidance and source references. |
+| Inventory Agent | `/inventory` | Vendor-scoped product search and management, low-stock checks and inventory valuation. |
+| Sales Ledger Agent | `/sales` | Daily/monthly sales ledger, confirmed conversational entries, supported stock deductions and CSV export. |
+| Udhaar Agent | `/udhaar` | Customer credit, partial repayments, pending balances and payment reminders. |
+| Profile Agent | `/profile` | Authenticated vendor and business details, language preferences and account settings. |
 
-## Security and Operations
+Each agent has a dedicated workspace and an explicit tool allowlist. The centralized orchestrator routes section-specific work to its owning agent; the model cannot issue SQL. Write operations are validated server-side, vendor-scoped, and require confirmation where supported. Results are reported only after the backend completes the operation.
 
-- Authentication and authorization remain in Flask.
-- New accounts are created only after email OTP verification. Delivery uses configured SMTP; without SMTP credentials the application explicitly blocks registration rather than claiming an email was sent.
-- OTPs are random, hashed before storage, expire after a configurable short interval, have attempt and resend limits, and are rate-limited per client IP.
-- SQLite queries filter business data by authenticated vendor ID.
-- Mutating routes and agent operations use input validation.
-- Record-sale, inventory-delete and udhaar operations require explicit confirmation.
-- Database operations are transactional where supported and rollback on failure.
-- Important operations are written to the activity/audit records.
-- API keys remain server-side in `.env`.
-- Frontend script does not contain credentials or private configuration.
+## Architecture
 
-## Image Upload
+```text
+Browser (responsive Flask templates + vanilla JavaScript)
+  ├── Public landing page and six authenticated agent workspaces
+  ├── Flask routes: auth, CSRF, validation, analytics, exports
+  └── Central agent orchestrator
+        ├── Overview / AI Saathi / Inventory
+        ├── Sales Ledger / Udhaar / Profile
+        ├── Parameterized SQLite services (vendor-scoped)
+        └── Optional IBM watsonx.ai client (Meta Llama 3.3 70B)
 
-General-purpose image upload remains available for preview and storage. Granite Vision and Replicate are not active components, and no automatic image understanding is claimed. If an image is submitted, the application reports that image understanding is unavailable and continues with text-only chat.
+Local knowledge base → BM25 retrieval → AI Saathi source references
+SQLite → vendor, inventory, sales, udhaar, chats and audit records
+```
 
-## Setup
+The watsonx.ai client is configured server-side only. If its credentials are absent or the service is unavailable, the application must not claim that a model response or action succeeded. Browser speech uses native Web Speech APIs where available. Image upload supports preview/storage; no image-understanding capability is claimed.
 
-Before deploying schema updates, stop the application and back up
-`instance/vyaparmitra.db`. The OTP changes add only pending-registration and
-rate-limit tables; existing vendor and business records are retained.
+## Features
+
+- INR formatting, Indian date presentation and Hindi/Hinglish-friendly interactions.
+- Database-backed business summaries and responsive seven-day sales chart.
+- Inventory purchase cost and profit estimates only where cost data is known.
+- Transactional itemized sales stock updates, retry protection and CSV export.
+- Credit balances, repayment tracking and user-triggered reminder copy.
+- Light/dark themes, collapsible desktop navigation and mobile bottom navigation.
+- OTP-verified registration when SMTP delivery is configured.
+- Source references displayed with AI Saathi knowledge-base responses.
+- Health endpoint at `/health`.
+
+## Screenshots
+
+The landing page preview is illustrative only; its sample cards do not show live business records. Authenticated workspace screenshots should only be added using synthetic test data.
+
+## Requirements
+
+- Python 3.11 or newer
+- SQLite (included with standard Python builds)
+- IBM watsonx.ai credentials only if model-backed responses are desired
+- SMTP credentials only if email OTP registration is desired
+
+## Local setup (Windows PowerShell)
 
 ```powershell
-py -m venv .venv
-.venv\Scripts\Activate.ps1
-pip install -r requirements.txt
-copy .env.example .env
-py app.py
+py -3.11 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+Copy-Item .env.example .env
+# Edit .env and set FLASK_SECRET_KEY to a unique random value.
+python app.py
 ```
 
-Open `http://127.0.0.1:5000`.
+Open `http://127.0.0.1:5000`. Registration requires working SMTP settings; without them the app explicitly prevents claiming that an OTP was sent. For local testing, use the test suite's temporary test accounts rather than real vendor records.
 
-## Environment
+## Environment variables
 
-```env
-WATSONX_API_KEY=your-ibm-cloud-api-key
-WATSONX_PROJECT_ID=your-watsonx-project-id
-WATSONX_URL=https://au-syd.ml.cloud.ibm.com
-WATSONX_MODEL_ID=meta-llama/llama-3-3-70b-instruct
-FLASK_SECRET_KEY=replace-with-a-long-random-secret-string
-FLASK_DEBUG=false
-PORT=5000
+Copy [.env.example](.env.example); never commit `.env` or paste credentials into client-side code.
 
-# Required to enable email OTP registration
-SMTP_HOST=smtp.example.com
-SMTP_PORT=587
-SMTP_USERNAME=your-smtp-username
-SMTP_PASSWORD=your-smtp-password
-SMTP_FROM_EMAIL=accounts@example.com
-SMTP_USE_SSL=false
+| Variable | Required | Purpose |
+|---|---:|---|
+| `FLASK_SECRET_KEY` | Production | Unique random secret of at least 32 characters. |
+| `APP_ENV` | Production | Set to `production` to enforce production secret validation and secure cookie defaults. |
+| `SESSION_COOKIE_SECURE` | HTTPS deployments | Defaults to true in production; set false only for local HTTP development. |
+| `WATSONX_API_KEY` | Optional | Server-side IBM Cloud API key. |
+| `WATSONX_PROJECT_ID` | Optional | watsonx.ai project ID. |
+| `WATSONX_URL` | Optional | watsonx.ai service URL. |
+| `WATSONX_MODEL_ID` | Optional | Defaults to `meta-llama/llama-3-3-70b-instruct`. |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_FROM_EMAIL` | Registration | SMTP provider details for verified account registration. |
+| `SMTP_USE_SSL` | Optional | `false` uses STARTTLS; `true` uses implicit TLS. |
+| `DATABASE_PATH` | Persistent deploys | Absolute path for SQLite DB on a durable volume or persistent user directory. |
+| `UPLOADS_DIR` | Persistent deploys | Absolute path for user uploads; keep outside the public source tree. |
+| `BACKUP_DIR` | Persistent deploys | Absolute path for database backups on durable storage. |
+| `LOG_FILE` | Optional | Log destination; standard output is also enabled. |
+| `PORT` | Host-dependent | Listening port provided by the WSGI host. |
 
-# Optional OTP policy
-OTP_TTL_SECONDS=300
-OTP_RESEND_COOLDOWN_SECONDS=60
-OTP_MAX_ATTEMPTS=5
-OTP_IP_MAX_REQUESTS=5
-OTP_IP_WINDOW_SECONDS=3600
+OTP policy can be adjusted with `OTP_TTL_SECONDS`, `OTP_RESEND_COOLDOWN_SECONDS`, `OTP_MAX_ATTEMPTS`, `OTP_IP_MAX_REQUESTS` and `OTP_IP_WINDOW_SECONDS`. Login form attempts are capped per client IP with `LOGIN_IP_MAX_ATTEMPTS` and `LOGIN_IP_WINDOW_SECONDS`; the limit is shared across workers through SQLite and returns HTTP 429 with `Retry-After`. Keep defaults unless there is a specific security-reviewed need.
+
+## Production WSGI deployment
+
+`wsgi.py` exposes `app`, `requirements.txt` includes Gunicorn, and the `Procfile` supplies a production command:
+
+```text
+gunicorn --bind 0.0.0.0:$PORT --workers 2 --timeout 120 wsgi:app
 ```
 
-`SMTP_USE_SSL=false` uses STARTTLS (normally port 587); set it to `true` for implicit TLS (normally port 465). Set `FLASK_SECRET_KEY` to a unique random value of at least 32 characters; OTP configuration rejects the development fallback and example placeholder. Do not commit credentials. Email delivery has not been verified until valid provider settings are added to `.env`.
+Set `APP_ENV=production`, `FLASK_SECRET_KEY`, `SESSION_COOKIE_SECURE=true`, and SMTP/IBM settings as needed in the host's secret manager. Set `DATABASE_PATH`, `UPLOADS_DIR`, `BACKUP_DIR` and `LOG_FILE` to paths on storage that survives application restarts and redeployments. Back up the database before applying schema upgrades.
 
-## Tests
+**SQLite persistence is a host capability, not a setting.** Do not use an ephemeral container filesystem for the database or uploads. A free-tier Python host may offer persistent home-directory files, but check its current plan, sleeping/uptime limits, outbound HTTPS policy to the configured IBM endpoint, SMTP policy and data-retention terms before deployment. If the selected host does not provide durable writable storage, choose a host plan with a persistent disk or migrate to a supported managed persistent database before using real vendor data. This repository does not claim that an unverified free tier is production-ready.
+
+Check `/health` after deployment. It tests database access and reports configuration status without returning credentials. Register no real vendors and do not upload real business data until the host's persistence, backups, SMTP delivery, outbound watsonx access, HTTPS and recovery procedures have been verified.
+
+## GitHub Pages landing page
+
+The static site source is in [`docs/`](docs/). The Pages workflow publishes it independently; GitHub Pages does not run Flask. Once the Flask app is hosted on HTTPS, configure the repository variable `WORKSPACE_URL` to its origin (for example `https://app.example.com`) and rerun **Publish landing page**. The static site's login, registration and Launch Workspace links then point to that backend. Without the variable, links clearly report that the secure workspace URL is not configured.
+
+## Tests and CI
+
+Run the application suite:
 
 ```powershell
-.venv\Scripts\python.exe -m pytest tests/test_app.py -q
+.\.venv\Scripts\python.exe -m pytest tests\test_app.py -q
 ```
 
-Tests cover existing Flask functionality, visible section panels, section-specific endpoint routing, OTP registration controls, agent tool execution, voice-control wiring, vendor isolation and permission boundaries. Only report a test pass after executing the suite.
+GitHub Actions runs the same suite on pushes to `main` and pull requests. Tests use isolated temporary SQLite databases and fake model responses; they do not call IBM or SMTP services.
 
-## Main Features
+The tests cover authentication/OTP controls, CSRF, agent routing and tool boundaries, vendor isolation, inventory and sales workflows, stock deduction and rollback, udhaar, profile, source references, analytics, CSV safety and health behavior. Browser speech availability and third-party hosting behavior require separate manual verification.
 
-- Vendor login and registration
-- Email-verified vendor registration (SMTP configuration required)
-- Inventory and stock management
-- Sales ledger and totals
-- Udhaar customer and repayment management
-- Dashboard analytics
-- Profile management
-- Hindi, Hinglish and English chat
-- Browser microphone input and response playback where supported
-- Local BM25 RAG
-- Server-side upload storage
+## Data and security notes
+
+- Back up `instance/vyaparmitra.db` before running schema migrations on an existing installation. Migrations are additive; retain the backup until the updated app is verified.
+- The default `.gitignore` excludes environment files, private DBs, uploads, logs, backups and Python environments. `.env.example` contains placeholders only.
+- Do not deploy real vendor records to GitHub Pages or a public demo.
+- Never share vendor account data, passwords, OTPs, API credentials or private database files.
+- The health endpoint does not expose API keys. Do not enable Flask debug mode in production.

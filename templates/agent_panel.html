@@ -4,7 +4,7 @@
          data-endpoint="{{ url_for('api_agent_chat', agent_name=agent_key) }}"
          aria-labelledby="agent-title-{{ agent_key }}">
   <div class="agent-panel-head">
-    <span class="agent-mark" aria-hidden="true">✦</span>
+    <span class="agent-mark" aria-hidden="true"><svg class="icon"><use href="#{{ agent_icon|default('icon-saathi') }}"/></svg></span>
     <div>
       <small>DEDICATED SECTION AGENT</small>
       <h3 id="agent-title-{{ agent_key }}">{{ agent_title }}</h3>
@@ -38,6 +38,14 @@
   </p>
   <p class="agent-error" data-agent-error role="alert" hidden></p>
 
+  {% if agent_suggestions %}
+  <div class="agent-suggestions" aria-label="Suggested requests">
+    {% for label, prompt in agent_suggestions %}
+    <button type="button" data-agent-prompt="{{ prompt }}">{{ label }}</button>
+    {% endfor %}
+  </div>
+  {% endif %}
+
   <div class="agent-confirm-actions" data-agent-confirm-actions
        role="group" aria-label="Confirm or cancel this operation" hidden>
     <span>Confirm this record?</span>
@@ -48,7 +56,9 @@
   <form class="agent-composer" data-agent-form>
     <label class="sr-only" for="agent-input-{{ agent_key }}">Message {{ agent_title }}</label>
     <button class="agent-mic" type="button" data-agent-mic
-            aria-label="Voice input for {{ agent_title }}" aria-pressed="false">🎙</button>
+            aria-label="Voice input for {{ agent_title }}" aria-pressed="false">
+      <svg class="icon" aria-hidden="true"><use href="#icon-mic"/></svg>
+    </button>
     <textarea id="agent-input-{{ agent_key }}" data-agent-input rows="2"
               maxlength="5000" required
               placeholder="{{ agent_placeholder }}"></textarea>

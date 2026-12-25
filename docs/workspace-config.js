@@ -1,0 +1,1 @@
+window.VYAPAR_WORKSPACE_URL = "";

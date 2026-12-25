@@ -2,27 +2,39 @@
 {% block heading %}Sales ledger{% endblock %}
 {% block body %}
 {% set agent_key = 'sales' %}
+{% set agent_icon = 'icon-sales' %}
 {% set agent_title = 'Sales Agent' %}
 {% set agent_description = 'Record and review sales totals and ledger entries. Stock changes are coordinated through Inventory when applicable.' %}
 {% set agent_placeholder = 'Ask about sales, totals or record a sale…' %}
+{% set agent_suggestions = [
+  ('Today’s total', 'Aaj ki total sales kitni hui?'),
+  ('This month', 'Is mahine kitni sales hui?'),
+  ('Record a sale', 'Aaj 500 rupaye ki sale hui.')
+] %}
 {% include 'agent_panel.html' %}
 
 <div class="columns">
   <article>
     <small>TODAY'S SALES</small>
-    <h2 id="sales-today-total">₹{{"%.2f"|format(today)}}</h2>
+    <h2 id="sales-today-total">{{ today|inr }}</h2>
     <p class="muted">Recorded sales for {{ today_date if today_date else "today" }}.</p>
   </article>
   <article>
     <small>ALL-TIME TOTAL</small>
-    <h2 id="sales-all-time-total">₹{{"%.2f"|format(total)}}</h2>
+    <h2 id="sales-all-time-total">{{ total|inr }}</h2>
     <p class="muted">All sales entered in this ledger.</p>
+  </article>
+  <article>
+    <small>ESTIMATED PROFIT</small>
+    <h2 id="sales-profit-total">{% if profit_total is not none %}{{ profit_total|inr }}{% else %}Not available{% endif %}</h2>
+    <p class="muted">Only sale records with known purchase cost.</p>
   </article>
   <article>
     <h3>Record a sale manually</h3>
     <p class="muted small">Or ask AI Saathi: "Maine 10 Maggi ke packets ₹15 mein beche."</p>
     <form method="post" class="stackform"
-          onsubmit="return confirm('Record this sale in your sales ledger?')">
+          data-confirm="Record this sale in your sales ledger?">
+      {% include "csrf_field.html" %}
       <label>Description</label>
       <input name="description" required placeholder="e.g. Maggi x10 @ ₹15">
       <label>Total amount (₹)</label>
@@ -33,21 +45,25 @@
 </div>
 
 <article class="recentbox">
-  <h3>Recent sales</h3>
+  <div class="sales-ledger-heading">
+    <h3>Recent sales</h3>
+    <a class="textlink" href="{{ url_for('sales_export') }}">Export CSV</a>
+  </div>
   <div class="tablewrap">
     <table>
-      <tr><th>Description</th><th>Qty</th><th>Unit Price</th><th>Amount</th><th>Date &amp; Time</th></tr>
+        <tr><th>Description</th><th>Qty</th><th>Selling / unit</th><th>Amount</th><th>Est. profit</th><th>Date &amp; Time</th></tr>
       <tbody id="sales-ledger-rows">
         {% for x in rows %}
         <tr>
           <td>{{x.description}}</td>
           <td>{{x.quantity if x.quantity else '—'}}</td>
-          <td>{% if x.price_per_unit and x.price_per_unit > 0 %}₹{{"%.2f"|format(x.price_per_unit)}}{% else %}—{% endif %}</td>
-          <td><b>₹{{"%.2f"|format(x.amount)}}</b></td>
-          <td class="muted small">{{x.sold_on[:16].replace('T',' ')}}</td>
+          <td>{% if x.price_per_unit and x.price_per_unit > 0 %}{{ x.price_per_unit|inr }}{% else %}—{% endif %}</td>
+          <td><b>{{ x.amount|inr }}</b></td>
+          <td>{% if x.cost_per_unit is not none and x.quantity is not none %}{{ (x.amount - x.cost_per_unit * x.quantity)|inr }}{% else %}—{% endif %}</td>
+          <td class="muted small">{{ x.sold_on|india_datetime }}</td>
         </tr>
         {% else %}
-        <tr><td colspan="5" class="muted">No sales recorded yet. Ask the Sales Agent to record one.</td></tr>
+          <tr><td colspan="6" class="muted">No sales recorded yet. Ask the Sales Agent to record one.</td></tr>
         {% endfor %}
       </tbody>
     </table>

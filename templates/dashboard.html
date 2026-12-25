@@ -2,28 +2,34 @@
 {% block heading %}Business overview{% endblock %}
 {% block body %}
 <div class="hero">
-  <label>✦ YOUR DAILY BUSINESS COMPANION</label>
-  <h1>Namaste, {{current_user.name.split()[0]}} 👋</h1>
+  <label>YOUR DAILY BUSINESS COMPANION</label>
+  <h1>Namaste, {{current_user.name.split()[0]}}</h1>
   <p>Keep an eye on your shop and take your next step with confidence.</p>
   <a class="whitebtn" href="/assistant">Talk to your AI Saathi　→</a>
 </div>
 
 {% set agent_key = 'overview' %}
+{% set agent_icon = 'icon-overview' %}
 {% set agent_title = 'Overview Agent' %}
 {% set agent_description = 'Read-only business summary and insights from verified sales, stock and udhaar data.' %}
 {% set agent_placeholder = 'Ask for a business summary, sales overview or an insight…' %}
+{% set agent_suggestions = [
+  ('Today’s sales', 'Aaj ki sales kitni hui?'),
+  ('Low stock', 'Low stock wale products dikhao.'),
+  ('Credit pending', 'Mera total udhaar outstanding kitna hai?')
+] %}
 {% include 'agent_panel.html' %}
 
 <h3>Business at a glance</h3>
-<div class="stats">
+<div class="stats overview-stats">
   <article>
     <small>TODAY'S SALES</small>
-    <strong>₹{{"%.2f"|format(today_total)}}</strong>
+    <strong>{{ today_total|inr }}</strong>
     <p>Sales recorded today</p>
   </article>
   <article>
     <small>THIS MONTH'S SALES</small>
-    <strong>₹{{"%.2f"|format(sales_total)}}</strong>
+    <strong>{{ sales_total|inr }}</strong>
     <p>Based on sales you entered</p>
   </article>
   <article>
@@ -36,12 +42,28 @@
     <strong>{{chat_count}}</strong>
     <p>Questions explored with Saathi</p>
   </article>
+  <article>
+    <small>ESTIMATED PROFIT THIS MONTH</small>
+    <strong>{% if month_profit is not none %}{{ month_profit|inr }}{% else %}Not available{% endif %}</strong>
+    <p>{% if month_profit_records %}From {{month_profit_records}} sale records with purchase cost{% else %}Add purchase prices to estimate profit{% endif %}</p>
+  </article>
 </div>
+
+<article class="chart-card">
+  <div class="chart-heading">
+    <div><small>SALES ACTIVITY</small><h3>Last seven days</h3></div>
+    <span class="chart-caption">From your recorded sales</span>
+  </div>
+  <div class="sales-chart" data-sales-chart aria-busy="true">
+    <div class="chart-skeleton" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+    <p class="chart-message" data-chart-message role="status">Loading your sales activity…</p>
+  </div>
+</article>
 
 {% if udhaar_outstanding > 0 %}
 <div class="udhaar-dash-alert">
   🤝 <b>Udhaar Outstanding:</b>
-  ₹{{"%.2f"|format(udhaar_outstanding)}} pending from {{udhaar_customers}} customer{{'' if udhaar_customers == 1 else 's'}}
+  {{ udhaar_outstanding|inr }} pending from {{udhaar_customers}} customer{{'' if udhaar_customers == 1 else 's'}}
   &nbsp;—&nbsp;<a href="/udhaar" class="textlink">Manage Udhaar →</a>
 </div>
 {% endif %}
@@ -57,7 +79,7 @@
     </div>
   </article>
   <article>
-    <h3>Low stock watch ⚠️</h3>
+    <h3>Low stock watch</h3>
     {% for x in low_stock %}
     <p class="recent">{{x.item}} <b class="warn">{{x.quantity}} left</b></p>
     {% else %}
@@ -77,7 +99,7 @@
     {% if x.tool_used and x.tool_used != 'knowledge_query' %}
     <span class="toolbadge">🔧 {{x.tool_used.replace('_',' ')}}</span>
     {% endif %}
-    <small>{{x.created[:16].replace('T',' ')}}</small>
+    <small>{{ x.created|india_datetime }}</small>
   </p>
   {% else %}
   <p class="muted">Your first business question is just one click away.</p>
@@ -86,9 +108,10 @@
 </article>
 
 <div class="safety">
-  🛡️ <b>Payment safety:</b> Never share your UPI PIN, OTP, CVV or banking password. Receiving money never requires entering your UPI PIN.
+  <b>Payment safety:</b> Never share your UPI PIN, OTP, CVV or banking password. Receiving money never requires entering your UPI PIN.
 </div>
 {% endblock %}
 {% block scripts %}
 <script src="{{ url_for('static', filename='js/agent-panel.js') }}"></script>
+<script src="{{ url_for('static', filename='js/dashboard.js') }}" defer></script>
 {% endblock %}
