@@ -1,0 +1,183 @@
+{% extends "base.html" %}
+{% block title %}{{cust.customer_name}} – Udhaar History{% endblock %}
+{% block heading %}{{cust.customer_name}} — Credit History{% endblock %}
+{% block body %}
+
+<div class="stats">
+  <article class="{% if outstanding > 0 %}udhaar-stat-warn{% endif %}">
+    <small>OUTSTANDING BALANCE</small>
+    <strong class="{% if outstanding > 0 %}udhaar-amt-warn{% else %}udhaar-amt-ok{% endif %}">
+      ₹{{"%.2f"|format(outstanding)}}
+    </strong>
+    <p>{% if outstanding <= 0 %}✓ Fully settled{% else %}Amount still pending{% endif %}</p>
+  </article>
+  <article>
+    <small>TOTAL CREDIT GIVEN</small>
+    <strong>₹{{"%.2f"|format(total_credit)}}</strong>
+    <p>Lifetime credit entries</p>
+  </article>
+  <article>
+    <small>TOTAL REPAID</small>
+    <strong class="udhaar-amt-ok">₹{{"%.2f"|format(total_repaid)}}</strong>
+    <p>Payments received</p>
+  </article>
+  <article>
+    <small>MOBILE</small>
+    <strong style="font-size:16px">{{cust.mobile or '—'}}</strong>
+    <p>Contact number</p>
+  </article>
+</div>
+
+<div class="columns">
+  {# ── Quick Payment Form ── #}
+  {% if outstanding > 0 %}
+  <article>
+    <h3>💰 Payment Record Karein</h3>
+    <form class="stackform" method="post" action="/udhaar/repay">
+      <input type="hidden" name="customer_id" value="{{cust.id}}">
+      <div class="udhaar-balance-info">
+        Outstanding: <strong>₹{{"%.2f"|format(outstanding)}}</strong>
+      </div>
+      <label>Payment Amount (₹) <span class="req">*</span></label>
+      <input name="amount" type="number" min="0.01" max="{{outstanding}}" step="0.01" required placeholder="e.g. 200">
+      <label>Payment Date</label>
+      <input name="payment_date" type="date" value="{{ now_date }}">
+      <label>Notes</label>
+      <input name="notes" placeholder="e.g. Cash received">
+      <button class="btn udhaar-btn-repay">Record Payment</button>
+    </form>
+  </article>
+  {% endif %}
+
+  {# ── Add More Credit ── #}
+  <article>
+    <h3>➕ Aur Udhaar Add Karein</h3>
+    <form class="stackform" method="post" action="/udhaar/add">
+      <input type="hidden" name="customer_name" value="{{cust.customer_name}}">
+      <input type="hidden" name="mobile" value="{{cust.mobile or ''}}">
+      <label>Description</label>
+      <input name="description" placeholder="e.g. Groceries, Tea">
+      <label>Quantity</label>
+      <input name="quantity" placeholder="e.g. 2 kg (optional)">
+      <label>Amount (₹) <span class="req">*</span></label>
+      <input name="amount" type="number" min="0.01" step="0.01" required placeholder="e.g. 300">
+      <label>Date</label>
+      <input name="transaction_date" type="date" value="{{ now_date }}">
+      <label>Due Date</label>
+      <input name="due_date" type="date">
+      <label>Notes</label>
+      <input name="notes" placeholder="Optional notes">
+      <button class="btn udhaar-btn-add">Add Credit</button>
+    </form>
+  </article>
+</div>
+
+{# ── Transaction History ── #}
+<article class="recentbox">
+  <h3>Transaction History <span class="badge">{{txns|length}} entries</span></h3>
+  {% if txns %}
+  <div class="tablewrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Type</th>
+          <th>Amount</th>
+          <th>Description</th>
+          <th>Due Date</th>
+          <th>Notes</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for t in txns %}
+        <tr class="{% if t.is_void %}udhaar-row-void{% elif t.transaction_type == 'REPAYMENT' %}udhaar-row-repaid{% else %}udhaar-row-credit{% endif %}"
+            id="txn-{{t.id}}">
+          <td class="small">{{t.transaction_date[:10]}}</td>
+          <td>
+            {% if t.transaction_type == 'CREDIT' %}
+            <span class="udhaar-type-credit">↑ Credit</span>
+            {% elif t.transaction_type == 'REPAYMENT' %}
+            <span class="udhaar-type-repay">↓ Repayment</span>
+            {% elif t.transaction_type == 'ADJUSTMENT' %}
+            <span class="udhaar-type-adj">⚖ Adjustment</span>
+            {% else %}
+            <span class="udhaar-type-rev">↩ Reversal</span>
+            {% endif %}
+          </td>
+          <td><b {% if t.transaction_type == 'CREDIT' and not t.is_void %}class="udhaar-amt-warn"{% elif not t.is_void %}class="udhaar-amt-ok"{% endif %}>
+            ₹{{"%.2f"|format(t.amount)}}
+          </b></td>
+          <td>{{t.description or '—'}}</td>
+          <td class="small muted">{{t.due_date or '—'}}</td>
+          <td class="small muted">{{t.notes or '—'}}</td>
+          <td>
+            {% if t.is_void %}
+            <span class="udhaar-badge-void">Void</span>
+            {% else %}
+            <span class="udhaar-badge-active">Active</span>
+            {% endif %}
+          </td>
+          <td class="actioncell">
+            {% if not t.is_void %}
+            <button class="editbtn" onclick="toggleTxnEdit({{t.id}})">Edit</button>
+            <form method="post" action="/udhaar/transaction/{{t.id}}/void" style="display:inline"
+                  onsubmit="return confirm('Is transaction ko void karna chahte hain? Yeh balance ko affect karega.')">
+              <button class="delete small">Void</button>
+            </form>
+            {% else %}
+            <span class="muted small">—</span>
+            {% endif %}
+          </td>
+        </tr>
+        {# Inline edit row #}
+        {% if not t.is_void %}
+        <tr id="txn-edit-{{t.id}}" style="display:none" class="editrow">
+          <td colspan="8">
+            <form class="inlineform" method="post" action="/udhaar/edit/{{t.id}}">
+              <label>Description</label>
+              <input name="description" value="{{t.description or ''}}" style="width:160px">
+              <label>Notes</label>
+              <input name="notes" value="{{t.notes or ''}}" style="width:140px">
+              {% if t.transaction_type == 'CREDIT' %}
+              <label>Due Date</label>
+              <input name="due_date" type="date" value="{{t.due_date or ''}}">
+              {% else %}
+              <input type="hidden" name="due_date" value="">
+              {% endif %}
+              <button class="btn small">Save</button>
+              <button type="button" class="textbtn" onclick="toggleTxnEdit({{t.id}})">Cancel</button>
+            </form>
+          </td>
+        </tr>
+        {% endif %}
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="muted">Koi transactions nahi hain abhi.</p>
+  {% endif %}
+</article>
+
+<div style="margin-top:16px">
+  <a class="textlink" href="/udhaar">← Back to Udhaar Management</a>
+</div>
+
+{% block scripts %}
+<script>
+function toggleTxnEdit(id) {
+  const row = document.getElementById('txn-edit-' + id);
+  row.style.display = row.style.display === 'none' ? 'table-row' : 'none';
+}
+// Set today dates
+(function() {
+  const today = new Date().toISOString().slice(0, 10);
+  document.querySelectorAll('input[type="date"]').forEach(el => {
+    if (!el.value) el.value = today;
+  });
+})();
+</script>
+{% endblock %}
+{% endblock %}

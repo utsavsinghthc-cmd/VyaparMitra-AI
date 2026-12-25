@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block heading %}AI Saathi{% endblock %}
+{% block body %}
+<div class="chatgrid">
+  <section class="chatbox">
+    <div class="chathead">
+      <i>✦</i>
+      <div><b>AI Saathi Agent</b><small>● General guidance · routes section tasks to authorized agents · BM25 RAG · Llama 3.3 70B</small></div>
+      <span>🔒 Private workspace</span>
+    </div>
+
+    <div id="messages" class="messages">
+      <div class="botmsg">
+        <b>Namaste! Main aapka VyaparMitra hoon. 👋</b>
+        <p>Main text, Hinglish aur Hindi mein business help kar sakta hoon.</p>
+        <p><b>Try these commands:</b></p>
+        <ul style="margin:6px 0;padding-left:18px;font-size:13px">
+          <li>"Maggi ke 50 packets inventory mein add karo" 📦</li>
+          <li>"Aaj maine 10 Maggi ₹15 mein beche" 💰</li>
+          <li>"Mera stock dikhao" 📋</li>
+          <li>"Aaj ki sales kitni hai?" 📊</li>
+          <li>"Low stock wale items kaunse hain?" ⚠️</li>
+        </ul>
+        <small>AI can make mistakes. Verify important financial and scheme information.</small>
+      </div>
+      {% for x in history %}
+      <div class="usermsg">
+        {% if x.image %}<div class="msgimg"><img src="{{ url_for('static', filename='uploads/' + x.image) }}" alt="Uploaded image" onerror="this.parentNode.style.display='none'"></div>{% endif %}
+        {{x.question}}
+      </div>
+      <div class="botmsg" data-agent-response>
+        {% if x.tool_used and x.tool_used not in ('knowledge_query',) %}
+        <div class="toolpill">
+          {{ x.tool_used.replace('_', ' ').replace('b', 'B', 1)|title }}
+        </div>
+        {% endif %}
+        <p>{{x.answer}}</p>
+      </div>
+      {% endfor %}
+    </div>
+
+    <div class="suggest">
+      <button data-p="Mera sara stock dikhao.">📦 Show stock</button>
+      <button data-p="Aaj ki sales kitni hai?">📊 Today's sales</button>
+      <button data-p="Low stock wale items kaunse hain?">⚠️ Low stock</button>
+      <button data-p="Mera business analytics aur insights do.">📈 Analytics</button>
+      <button data-p="UPI payment fraud se kaise bachu?">🛡️ UPI safety</button>
+    </div>
+
+    <div id="preview" class="preview" hidden>
+      <img id="previewimg" alt="Image preview">
+      <div class="preview-info">
+        <span id="previewname" class="preview-fname"></span>
+        <span class="preview-status" id="preview-status">✅ Image ready</span>
+      </div>
+      <button id="remove" type="button" title="Remove image">×</button>
+    </div>
+
+    <p id="chaterror" class="agent-error" role="alert" aria-live="assertive" hidden></p>
+    <form id="chatform" class="composer" data-agent="ai_saathi"
+          data-endpoint="{{ url_for('api_agent_chat', agent_name='ai_saathi') }}">
+      <input id="file" type="file" accept="image/png,image/jpeg,image/jpg" hidden>
+      <button id="attach" type="button" title="Attach image (PNG or JPG)">📎</button>
+      <textarea id="message" rows="1" placeholder="Ask anything, give a command, or upload an image…" required></textarea>
+      <button id="mic" type="button" title="Voice input" aria-label="Voice input"
+              aria-pressed="false">🎙</button>
+      <button class="send" type="submit" title="Send">↑</button>
+    </form>
+    <footer>Enter to send · Shift+Enter new line · PNG/JPG upload supported <span>Llama 3.3 70B · BM25 RAG</span></footer>
+  </section>
+
+  <aside>
+    <article>
+      <small>WHAT YOUR SAATHI CAN DO</small>
+      <h3>Business execution + verified guidance.</h3>
+      <p>📦　<b>Inventory</b><br><small>Add, update, check stock via chat</small></p>
+      <p>₹　<b>Sales recording</b><br><small>Tell AI what you sold — it records it</small></p>
+      <p>📊　<b>Analytics</b><br><small>Daily totals, trends, top products</small></p>
+      <p>🤝　<b>Udhaar tracking</b><br><small>Credit given, repayments, balances</small></p>
+      <p>🏛️　<b>Government schemes</b><br><small>PM SVANidhi, MSME guidance</small></p>
+    </article>
+    <article>
+      <small>EXAMPLE COMMANDS</small>
+      <div class="examplecmds">
+        <code>"Maggi ke 50 packets ₹12 price pe add karo"</code>
+        <code>"Maine 20 Maggi ₹15 mein beche"</code>
+        <code>"Meri aaj ki total sales?"</code>
+        <code>"Ramesh ko ₹500 udhaar diya"</code>
+        <code>"Top selling products kaunse hain?"</code>
+      </div>
+    </article>
+    <article>
+      <small>AI CAPABILITY NOTE</small>
+      <p class="muted small"><b>Uploads:</b> PNG/JPG images can be stored, but automatic image understanding is unavailable.</p>
+      <p class="muted small"><b>Text:</b> IBM watsonx Llama 3.3 70B answers all business and knowledge questions.</p>
+      <p class="muted small">AI responses may not always be perfect. Always verify critical business and financial decisions.</p>
+    </article>
+  </aside>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/chat.js') }}"></script>
+{% endblock %}

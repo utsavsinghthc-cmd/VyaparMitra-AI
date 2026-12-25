@@ -1,0 +1,251 @@
+{% extends "base.html" %}
+{% block title %}Udhaar Management – VyaparMitra AI{% endblock %}
+{% block heading %}Udhaar (Credit) Management{% endblock %}
+{% block body %}
+{% set agent_key = 'udhaar' %}
+{% set agent_title = 'Udhaar Agent' %}
+{% set agent_description = 'Review customer balances, track repayments and manage credit records for your business.' %}
+{% set agent_placeholder = 'Ask about customer balances, repayments or pending credit…' %}
+{% include 'agent_panel.html' %}
+
+{# ── Summary Stats ── #}
+<div class="stats">
+  <article class="udhaar-stat-warn">
+    <small>TOTAL OUTSTANDING</small>
+    <strong class="{% if total_outstanding > 0 %}udhaar-amt-warn{% endif %}">₹{{"%.2f"|format(total_outstanding)}}</strong>
+    <p>Pending across all customers</p>
+  </article>
+  <article>
+    <small>TOTAL CREDIT GIVEN</small>
+    <strong>₹{{"%.2f"|format(total_credited)}}</strong>
+    <p>All udhaar entries combined</p>
+  </article>
+  <article>
+    <small>TOTAL REPAID</small>
+    <strong class="udhaar-amt-ok">₹{{"%.2f"|format(total_repaid)}}</strong>
+    <p>Payments received</p>
+  </article>
+  <article>
+    <small>PENDING CUSTOMERS</small>
+    <strong>{{customers_pending}}</strong>
+    <p>{% if overdue_count > 0 %}<span class="warn">{{overdue_count}} overdue ⚠️</span>{% else %}No overdue{% endif %}</p>
+  </article>
+</div>
+
+{# ── Today's summary strip ── #}
+{% if today_credited > 0 or today_repaid > 0 %}
+<div class="udhaar-today-strip">
+  📅 <b>Aaj:</b>
+  Credit diya ₹{{"%.2f"|format(today_credited)}}
+  &nbsp;·&nbsp;
+  Repayment mila ₹{{"%.2f"|format(today_repaid)}}
+</div>
+{% endif %}
+
+<div class="columns">
+  {# ── Add Udhaar Form ── #}
+  <article>
+    <h3>➕ Naya Udhaar Add Karein</h3>
+    <form class="stackform" method="post" action="/udhaar/add" id="addUdhaarForm">
+      <label>Customer Name <span class="req">*</span></label>
+      <input name="customer_name" id="newCustomerName" required placeholder="e.g. Ramesh Kumar" autocomplete="off">
+
+      <label>Mobile Number</label>
+      <input name="mobile" type="tel" placeholder="10-digit mobile (optional)" maxlength="15">
+
+      <label>Description / Item</label>
+      <input name="description" placeholder="e.g. Groceries, Tea, Kapda">
+
+      <label>Quantity</label>
+      <input name="quantity" placeholder="e.g. 2 kg, 5 pieces (optional)">
+
+      <label>Credit Amount (₹) <span class="req">*</span></label>
+      <input name="amount" type="number" min="0.01" step="0.01" required placeholder="e.g. 500">
+
+      <label>Date</label>
+      <input name="transaction_date" type="date" value="{{ now_date }}">
+
+      <label>Due Date (optional)</label>
+      <input name="due_date" type="date">
+
+      <label>Notes</label>
+      <input name="notes" placeholder="Any extra notes">
+
+      <button class="btn udhaar-btn-add" type="submit">Record Udhaar</button>
+    </form>
+  </article>
+
+  {# ── Record Payment Form ── #}
+  <article>
+    <h3>💰 Payment Record Karein</h3>
+    {% if customers %}
+    <form class="stackform" method="post" action="/udhaar/repay" id="repayForm"
+          onsubmit="return confirm('Confirm that this payment has been received and should be recorded?')">
+      <label>Customer Select Karein <span class="req">*</span></label>
+      <select name="customer_id" id="repayCustomerSelect" required>
+        <option value="">— Customer chunein —</option>
+        {% for c in customers %}
+        {% if c.outstanding > 0 %}
+        <option value="{{c.id}}" data-outstanding="{{c.outstanding}}">
+          {{c.customer_name}} — ₹{{"%.2f"|format(c.outstanding)}} pending
+        </option>
+        {% endif %}
+        {% endfor %}
+      </select>
+
+      <div id="outstandingInfo" class="udhaar-balance-info" style="display:none">
+        Outstanding: <strong id="outstandingDisplay">₹0.00</strong>
+      </div>
+
+      <label>Payment Amount (₹) <span class="req">*</span></label>
+      <input name="amount" id="repayAmount" type="number" min="0.01" step="0.01" required placeholder="e.g. 200">
+
+      <label>Payment Date</label>
+      <input name="payment_date" type="date" value="{{ now_date }}">
+
+      <label>Notes</label>
+      <input name="notes" placeholder="e.g. Cash payment received">
+
+      <button class="btn udhaar-btn-repay" type="submit">Record Payment</button>
+    </form>
+    {% else %}
+    <p class="muted">Koi customer nahi hai abhi. Pehle udhaar add karein.</p>
+    <a class="textlink" href="/assistant">AI Saathi se madad lein →</a>
+    {% endif %}
+  </article>
+</div>
+
+{# ── Customer Search + Table ── #}
+<article class="recentbox">
+  <div class="udhaar-table-header">
+    <h3>Customer Credit Records <span class="badge">{{ customers|length }} customers</span></h3>
+    <input type="text" id="customerSearch" placeholder="🔍 Search customer..." class="udhaar-search">
+  </div>
+
+  {% if customers %}
+  <div class="tablewrap">
+    <table id="customerTable">
+      <thead>
+        <tr>
+          <th>Customer</th>
+          <th>Mobile</th>
+          <th>Total Credit</th>
+          <th>Total Repaid</th>
+          <th>Outstanding</th>
+          <th>Last Transaction</th>
+          <th>Status</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in customers %}
+        <tr class="cust-row {% if c.outstanding > 0 %}udhaar-row-pending{% else %}udhaar-row-settled{% endif %}"
+            data-name="{{ c.customer_name|lower }}">
+          <td><b>{{c.customer_name}}</b></td>
+          <td class="muted">{{c.mobile or '—'}}</td>
+          <td>₹{{"%.2f"|format(c.total_credited)}}</td>
+          <td class="udhaar-amt-ok">₹{{"%.2f"|format(c.total_repaid)}}</td>
+          <td>
+            <b class="{% if c.outstanding > 0 %}udhaar-amt-warn{% else %}udhaar-amt-ok{% endif %}">
+              ₹{{"%.2f"|format(c.outstanding)}}
+            </b>
+          </td>
+          <td class="muted small">{{c.last_txn_date[:10] if c.last_txn_date else '—'}}</td>
+          <td>
+            {% if c.status == 'settled' %}
+            <span class="udhaar-badge-settled">✓ Settled</span>
+            {% else %}
+            <span class="udhaar-badge-pending">⏳ Pending</span>
+            {% endif %}
+          </td>
+          <td>
+            <a class="editbtn" href="/udhaar/customer/{{c.id}}">View History</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="muted">Koi udhaar entry nahi hai. "Naya Udhaar Add Karein" form se shuru karein.</p>
+  <p class="muted">Ya AI Saathi se baat karein: <i>"Ramesh ko 500 rupaye udhaar diye"</i></p>
+  {% endif %}
+</article>
+
+{# ── AI Saathi Tips ── #}
+<article>
+  <h3>✦ AI Saathi se Udhaar Manage Karein</h3>
+  <p class="muted">AI Saathi se Hindi, Hinglish ya English mein baat karein:</p>
+  <div class="examplecmds">
+    <code>"Ramesh ko 500 rupaye udhaar diye"</code>
+    <code>"Suresh ne 200 rupaye wapas kar diye"</code>
+    <code>"Mohan ka kitna udhaar baaki hai?"</code>
+    <code>"Mere total outstanding amount batao"</code>
+    <code>"Aaj kitna udhaar diya?"</code>
+    <code>"Sabse zyada udhaar kis customer ka hai?"</code>
+    <code>"Jinke paise pending hain unki list dikhao"</code>
+    <code>"Ramesh ka complete payment history dikhao"</code>
+  </div>
+  <a class="textlink" href="/assistant" style="margin-top:14px;display:inline-block">Open AI Saathi →</a>
+</article>
+
+<div class="safety">
+  🛡️ <b>Financial safety:</b> Udhaar records sirf aapke account mein save hote hain. Dusre vendors ko koi information nahi dikhti.
+</div>
+
+{% block scripts %}
+<script>
+// Set today's date defaults
+(function() {
+  const today = new Date().toISOString().slice(0, 10);
+  document.querySelectorAll('input[type="date"]').forEach(el => {
+    if (!el.value) el.value = today;
+  });
+})();
+
+// Repay form: show outstanding balance when customer is selected
+const repaySelect = document.getElementById('repayCustomerSelect');
+if (repaySelect) {
+  repaySelect.addEventListener('change', function() {
+    const opt = this.options[this.selectedIndex];
+    const info = document.getElementById('outstandingInfo');
+    const display = document.getElementById('outstandingDisplay');
+    const amountInput = document.getElementById('repayAmount');
+    if (opt && opt.dataset.outstanding) {
+      const bal = parseFloat(opt.dataset.outstanding);
+      display.textContent = '₹' + bal.toFixed(2);
+      info.style.display = 'block';
+      amountInput.max = bal;
+    } else {
+      info.style.display = 'none';
+      amountInput.removeAttribute('max');
+    }
+  });
+}
+
+// Customer search filter
+const searchInput = document.getElementById('customerSearch');
+if (searchInput) {
+  searchInput.addEventListener('input', function() {
+    const q = this.value.toLowerCase();
+    document.querySelectorAll('.cust-row').forEach(row => {
+      row.style.display = row.dataset.name.includes(q) ? '' : 'none';
+    });
+  });
+}
+
+// Confirm udhaar form submission
+const addUdhaarForm = document.getElementById('addUdhaarForm');
+if (addUdhaarForm) {
+  addUdhaarForm.addEventListener('submit', function(e) {
+    const name = document.getElementById('newCustomerName').value.trim();
+    const amount = this.querySelector('[name="amount"]').value;
+    if (!confirm(`${name} ke naam ₹${parseFloat(amount).toFixed(2)} ka udhaar record karna hai?\n\nConfirm karein?`)) {
+      e.preventDefault();
+    }
+  });
+}
+</script>
+<script src="{{ url_for('static', filename='js/agent-panel.js') }}"></script>
+{% endblock %}
+{% endblock %}

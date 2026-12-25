@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block auth %}
+<div class="auth">
+  <div class="authleft">
+    <div class="brand"><i>व</i><span>VyaparMitra<small>AI BUSINESS COMPANION</small></span></div>
+    <div>
+      <label>✦ YOUR DIGITAL BUSINESS COMPANION</label>
+      <h1>Small shop.<br><em>Big possibilities.</em></h1>
+      <p>Bring your stock, sales and daily business questions into one simple workspace.</p>
+    </div>
+    <small>BUILT TO HELP LOCAL BUSINESSES MOVE FORWARD.</small>
+  </div>
+  <section class="authform">
+    {% if verification_pending %}
+    <small>EMAIL VERIFICATION</small>
+    <h2>Verify your email.</h2>
+    <p>
+      If a code was sent to <b class="otp-email">{{ pending_email }}</b>,
+      enter it here.
+      The code expires soon; only a verified address can create an account.
+    </p>
+    <form method="post" action="{{ url_for('verify_registration') }}">
+      <label for="otp">Verification code</label>
+      <input id="otp" name="otp" type="text" inputmode="numeric" pattern="[0-9]{6}"
+             maxlength="6" autocomplete="one-time-code" required
+             placeholder="6-digit code">
+      <button class="btn">Verify email　→</button>
+    </form>
+    <form method="post" action="{{ url_for('resend_registration_otp') }}" class="otp-actions">
+      <button class="textbtn" type="submit">Resend code</button>
+    </form>
+    <form method="post" action="{{ url_for('cancel_registration') }}">
+      <button class="textbtn" type="submit">Use a different email</button>
+    </form>
+    {% else %}
+    <small>GET STARTED</small>
+    <h2>Create your account.</h2>
+    <p>Set up your vendor workspace and verify your email.</p>
+    <form method="post" action="{{ url_for('register') }}">
+      <label for="name">Your name</label>
+      <input id="name" name="name" required maxlength="100" placeholder="Full name">
+      <label for="shop">Shop / business name</label>
+      <input id="shop" name="shop" maxlength="150" placeholder="Your shop name">
+      <label for="email">Email address</label>
+      <input id="email" name="email" type="email" required maxlength="254"
+             autocomplete="email" placeholder="you@example.com">
+      <label for="password">Password (minimum 8 characters)</label>
+      <input id="password" name="password" type="password" minlength="8" maxlength="256"
+             autocomplete="new-password" required>
+      <button class="btn">Continue to email verification　→</button>
+    </form>
+    {% endif %}
+    <p class="switch">Already registered? <a href="/login">Sign in</a></p>
+  </section>
+</div>
+{% endblock %}

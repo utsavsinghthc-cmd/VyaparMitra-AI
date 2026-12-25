@@ -1,0 +1,1119 @@
+========================================================================
+  TEMPLATE ANALYSIS — sample.pptx
+========================================================================
+  Total slides     : 6
+  Slide width      : 33.87 cm  (12192000 EMU)
+  Slide height     : 19.05 cm  (6858000 EMU)
+  Aspect ratio     : 1.7778  (~1.78:1)
+
+  AVAILABLE SLIDE LAYOUTS:
+    [0] Blank
+    [1] Title Slide
+    [2] Title and Content
+    [3] Two Content
+    [4] Title Only
+    [5] DEFAULT
+
+========================================================================
+  SLIDE 1  |  Layout index=0  name='Blank'
+========================================================================
+  Background: BACKGROUND
+  Shape count: 3
+
+  Shape[0] name='TopBar'
+    type        : AUTO_SHAPE
+    position    : left=0.0cm  top=0.0cm
+    dimensions  : w=33.87cm  h=1.5cm
+    text        : ''
+      Word count : 0
+      Word wrap  : None
+      Para[0] align=INHERIT  text=''
+
+  Shape[1] name='LeftNote'
+    type        : TEXT_BOX
+    position    : left=0.7cm  top=3.0cm
+    dimensions  : w=32.25cm  h=5.58cm
+    text        : 'Edunet Hackathon \x0bin collaboration with \x0bIBM SkillsBuild on IBM Bob'
+      Word count : 10
+      Word wrap  : None
+      Para[0] align=CENTER  text='Edunet Hackathon \x0bin collaboration with \x0bIBM SkillsBuild on IBM Bob'
+        Run[0] font=IBM Plex Sans  size=40.0pt  bold=True  italic=None  color=NONE/INHERITED  text='Edunet Hackathon '
+        Run[1] font=IBM Plex Sans  size=40.0pt  bold=True  italic=None  color=NONE/INHERITED  text='in collaboration with '
+        Run[2] font=IBM Plex Sans  size=40.0pt  bold=True  italic=None  color=NONE/INHERITED  text='IBM SkillsBuild on IBM Bob'
+
+  Shape[2] name='BottomBar'
+    type        : AUTO_SHAPE
+    position    : left=0.0cm  top=17.6cm
+    dimensions  : w=33.87cm  h=0.6cm
+    text        : ''
+      Word count : 0
+      Word wrap  : None
+      Para[0] align=INHERIT  text=''
+
+========================================================================
+  SLIDE 2  |  Layout index=5  name='DEFAULT'
+========================================================================
+  Background: BACKGROUND
+  Shape count: 15
+
+  Shape[0] name='TextBox 18'
+    type        : TEXT_BOX
+    position    : left=5.8cm  top=7.01cm
+    dimensions  : w=13.12cm  h=11.19cm
+    text        : 'Methodology\nCollects ecological & tourism data through RAG-based real-time sources\nProcesses data using a multi-agent AI architecture\nUses RAG and Granite models for context-aware eco-tourism analysis'
+      Word count : 82
+      Word wrap  : True
+      Para[0] align=CENTER  text='Methodology'
+        Run[0] font=Arial  size=16.0pt  bold=True  italic=False  color=NONE/INHERITED  text='Methodology'
+      Para[1] align=INHERIT  text='Collects ecological & tourism data through RAG-based real-time sources'
+        Run[0] font=Arial  size=14.0pt  bold=None  italic=None  color=#333333  text='Collects ecological & tourism data through RAG-based real-ti'
+      Para[2] align=INHERIT  text='Processes data using a multi-agent AI architecture'
+        Run[0] font=Arial  size=14.0pt  bold=None  italic=None  color=#333333  text='Processes data using a multi-agent AI architecture'
+      Para[3] align=INHERIT  text='Uses RAG and Granite models for context-aware eco-tourism analysis'
+        Run[0] font=Arial  size=14.0pt  bold=None  italic=None  color=#333333  text='Uses RAG and Granite models for context-aware eco-tourism an'
+      Para[4] align=INHERIT  text='Generates personalized itineraries, capacity alerts & conservation insights'
+        Run[0] font=Arial  size=14.0pt  bold=None  italic=None  color=#333333  text='Generates personalized itineraries, capacity alerts & conser'
+      Para[5] align=CENTER  text='IBM TOOLS USED'
+        Run[0] font=Arial  size=14.0pt  bold=True  italic=None  color=NONE/INHERITED  text='IBM TOOLS USED'
+      Para[6] align=INHERIT  text='IBM TOOLS USED'
+        Run[0] font=Arial  size=14.0pt  bold=None  italic=None  color=#333333  text='IBM TOOLS USED'
+      Para[7] align=INHERIT  text='IBM Bob – Multi-agent workflow orchestration'
+        Run[0] font=Arial  size=14.0pt  bold=None  italic=None  color=#333333  text='IBM Bob – Multi-agent workflow orchestration'
+      Para[8] align=INHERIT  text='IBM Granite 3.2-8B – NLU, reasoning & itinerary generation'
+        Run[0] font=Arial  size=14.0pt  bold=None  italic=None  color=#333333  text='IBM Granite 3.2-8B – NLU, reasoning & itinerary generation'
+      Para[9] align=INHERIT  text='IBM watsonx.ai – Model deployment & AI governance'
+        Run[0] font=Arial  size=14.0pt  bold=None  italic=None  color=#333333  text='IBM watsonx.ai – Model deployment & AI governance'
+      Para[10] align=INHERIT  text='RAG Pipeline – Real ecological & tourism data retrieval'
+        Run[0] font=Arial  size=14.0pt  bold=None  italic=None  color=#333333  text='RAG Pipeline – Real ecological & tourism data retrieval'
+      Para[11] align=INHERIT  text='IBM Cloud – Scalable deployment during Rann Utsav peak'
+        Run[0] font=Arial  size=14.0pt  bold=None  italic=None  color=#333333  text='IBM Cloud – Scalable deployment during Rann Utsav peak'
+      Para[12] align=INHERIT  text=''
+      Para[13] align=INHERIT  text='.'
+        Run[0] font=Arial  size=14.0pt  bold=None  italic=None  color=NONE/INHERITED  text='.'
+
+  Shape[1] name='TextBox 19'
+    type        : TEXT_BOX
+    position    : left=19.62cm  top=7.01cm
+    dimensions  : w=12.36cm  h=11.19cm
+    text        : 'Conclusion and Demonstration\nEnables intelligent planning for eco-sensitive tourism\nProvides proactive capacity alerts using multi-agent AI\nCombines IBM Granite, RAG, and real-time footfall data\nSuppo'
+      Word count : 49
+      Word wrap  : True
+      Para[0] align=CENTER  text='Conclusion and Demonstration'
+        Run[0] font=Arial  size=16.0pt  bold=True  italic=None  color=NONE/INHERITED  text='Conclusion and Demonstration'
+      Para[1] align=INHERIT  text='Enables intelligent planning for eco-sensitive tourism'
+        Run[0] font=Arial  size=12.0pt  bold=None  italic=None  color=#333333  text='Enables intelligent planning for eco-sensitive tourism'
+      Para[2] align=INHERIT  text='Provides proactive capacity alerts using multi-agent AI'
+        Run[0] font=Arial  size=12.0pt  bold=None  italic=None  color=#333333  text='Provides proactive capacity alerts using multi-agent AI'
+      Para[3] align=INHERIT  text='Combines IBM Granite, RAG, and real-time footfall data'
+        Run[0] font=Arial  size=12.0pt  bold=None  italic=None  color=#333333  text='Combines IBM Granite, RAG, and real-time footfall data'
+      Para[4] align=INHERIT  text='Supports smarter and more sustainable tourism management'
+        Run[0] font=Arial  size=12.0pt  bold=None  italic=None  color=#333333  text='Supports smarter and more sustainable tourism management'
+      Para[5] align=INHERIT  text=''
+      Para[6] align=INHERIT  text='Improves visitor experience, protects ecological zones, enables data-driven deci'
+        Run[0] font=Arial  size=12.0pt  bold=None  italic=None  color=#333333  text='Improves visitor experience, protects ecological zones, enab'
+      Para[7] align=INHERIT  text=''
+
+  Shape[2] name='Straight Connector 7'
+    type        : LINE
+    position    : left=1.32cm  top=2.55cm
+    dimensions  : w=31.22cm  h=0.0cm
+
+  Shape[3] name='TextBox 6'
+    type        : TEXT_BOX
+    position    : left=0.33cm  top=12.25cm
+    dimensions  : w=5.25cm  h=0.9cm
+    text        : 'Hasti M. Janjrukiya'
+      Word count : 3
+      Word wrap  : True
+      Para[0] align=CENTER  text='Hasti M. Janjrukiya'
+        Run[0] font=INHERITED  size=INHERITEDpt  bold=True  italic=None  color=NONE/INHERITED  text='Hasti M. '
+        Run[1] font=INHERITED  size=INHERITEDpt  bold=True  italic=None  color=NONE/INHERITED  text='Janjrukiya'
+
+  Shape[4] name='TextBox 20'
+    type        : TEXT_BOX
+    position    : left=0.27cm  top=7.38cm
+    dimensions  : w=5.25cm  h=0.9cm
+    text        : 'Daksh P. Trivedi'
+      Word count : 3
+      Word wrap  : True
+      Para[0] align=CENTER  text='Daksh P. Trivedi'
+        Run[0] font=INHERITED  size=INHERITEDpt  bold=True  italic=None  color=NONE/INHERITED  text='Daksh P. Trivedi'
+
+  Shape[5] name='TextBox 2'
+    type        : TEXT_BOX
+    position    : left=0.92cm  top=0.67cm
+    dimensions  : w=24.88cm  h=1.45cm
+    text        : 'Team : Digital Pioneers\nInstitute: Atmiya university'
+      Word count : 7
+      Word wrap  : True
+      Para[0] align=INHERIT  text='Team : Digital Pioneers'
+        Run[0] font=Arial  size=14.0pt  bold=True  italic=None  color=#174173  text='Team : '
+        Run[1] font=Arial  size=14.0pt  bold=True  italic=None  color=#174173  text='Digital Pioneers'
+      Para[1] align=INHERIT  text='Institute: Atmiya university'
+        Run[0] font=Arial  size=14.0pt  bold=True  italic=None  color=#174173  text='Institute: Atmiya university'
+
+  Shape[6] name='TextBox 11'
+    type        : TEXT_BOX
+    position    : left=5.59cm  top=2.65cm
+    dimensions  : w=23.64cm  h=1.05cm
+    text        : 'Project: Smart Rann of Kutch Eco-Tourism & Carrying Capacity Planner'
+      Word count : 10
+      Word wrap  : True
+      Para[0] align=INHERIT  text='Project: Smart Rann of Kutch Eco-Tourism & Carrying Capacity Planner'
+        Run[0] font=Arial  size=18.0pt  bold=True  italic=None  color=#174173  text='Project'
+        Run[1] font=Arial  size=18.0pt  bold=True  italic=False  color=#174173  text=': '
+        Run[2] font=IBM Plex Sans  size=18.0pt  bold=True  italic=None  color=NONE/INHERITED  text='Smart Rann of Kutch Eco-Tourism & Carrying Capacity Planner '
+
+  Shape[7] name='TextBox 13'
+    type        : TEXT_BOX
+    position    : left=5.53cm  top=4.5cm
+    dimensions  : w=27.52cm  h=2.31cm
+    text        : 'The Rann of Kutch — especially the White Rann and Rann Utsav festival — has seen a sharp rise in tourist footfall. This fragile salt-desert ecosystem faces mounting pressure from uncontrolled visitor '
+      Word count : 39
+      Word wrap  : True
+      Para[0] align=INHERIT  text='The Rann of Kutch — especially the White Rann and Rann Utsav festival — has seen'
+        Run[0] font=IBM Plex Sans  size=16.0pt  bold=True  italic=None  color=NONE/INHERITED  text='The Rann of Kutch — '
+        Run[1] font=IBM Plex Sans  size=16.0pt  bold=None  italic=None  color=NONE/INHERITED  text='especially the White Rann and Rann Utsav festival — has seen'
+
+  Shape[8] name='TopBar'
+    type        : AUTO_SHAPE
+    position    : left=0.0cm  top=0.0cm
+    dimensions  : w=33.87cm  h=0.43cm
+    text        : ''
+      Word count : 0
+      Word wrap  : None
+      Para[0] align=INHERIT  text=''
+
+  Shape[9] name='TopBar'
+    type        : AUTO_SHAPE
+    position    : left=0.05cm  top=18.72cm
+    dimensions  : w=33.87cm  h=0.43cm
+    text        : ''
+      Word count : 0
+      Word wrap  : None
+      Para[0] align=INHERIT  text=''
+
+  Shape[10] name='Picture 2'
+    type        : PICTURE
+    position    : left=1.25cm  top=3.54cm
+    dimensions  : w=3.42cm  h=3.9cm
+    image name  : Picture 2
+
+  Shape[11] name='Picture 4'
+    type        : PICTURE
+    position    : left=1.32cm  top=8.42cm
+    dimensions  : w=3.42cm  h=3.83cm
+    image name  : Picture 4
+
+  Shape[12] name='Picture 7'
+    type        : PICTURE
+    position    : left=1.19cm  top=13.38cm
+    dimensions  : w=3.42cm  h=3.83cm
+    image name  : Picture 7
+
+  Shape[13] name='TextBox 6'
+    type        : TEXT_BOX
+    position    : left=0.41cm  top=17.44cm
+    dimensions  : w=5.25cm  h=0.9cm
+    text        : 'Parth H. Gondaliya'
+      Word count : 3
+      Word wrap  : True
+      Para[0] align=CENTER  text='Parth H. Gondaliya'
+        Run[0] font=INHERITED  size=INHERITEDpt  bold=True  italic=None  color=NONE/INHERITED  text='Parth H. '
+        Run[1] font=INHERITED  size=INHERITEDpt  bold=True  italic=None  color=NONE/INHERITED  text='Gondaliya'
+
+  Shape[14] name='TextBox 5'
+    type        : TEXT_BOX
+    position    : left=8.93cm  top=3.59cm
+    dimensions  : w=16.95cm  h=1.11cm
+    text        : '“A Gujarat-built solution for a Gujarat problem”'
+      Word count : 7
+      Word wrap  : True
+      Para[0] align=INHERIT  text='“A Gujarat-built solution for a Gujarat problem”'
+        Run[0] font=IBM Plex Sans  size=20.0pt  bold=True  italic=None  color=NONE/INHERITED  text='“A Gujarat-built solution for a Gujarat problem”'
+
+========================================================================
+  SLIDE 3  |  Layout index=0  name='Blank'
+========================================================================
+  Background: SOLID #FFFFFF
+  Shape count: 30
+
+  Shape[0] name='TopBar'
+    type        : TEXT_BOX
+    position    : left=0.0cm  top=0.0cm
+    dimensions  : w=33.87cm  h=1.5cm
+    text        : ''
+      Word count : 0
+      Word wrap  : None
+      Para[0] align=INHERIT  text=''
+
+  Shape[1] name='BottomBar'
+    type        : TEXT_BOX
+    position    : left=0.0cm  top=17.6cm
+    dimensions  : w=33.87cm  h=0.6cm
+    text        : ''
+      Word count : 0
+      Word wrap  : None
+      Para[0] align=INHERIT  text=''
+
+  Shape[2] name='PageTitle'
+    type        : TEXT_BOX
+    position    : left=1.2cm  top=0.15cm
+    dimensions  : w=31.0cm  h=1.2cm
+    text        : 'Development with IBM Bob'
+      Word count : 4
+      Word wrap  : None
+      Para[0] align=LEFT  text='Development with IBM Bob'
+        Run[0] font=IBM Plex Sans  size=24.0pt  bold=True  italic=None  color=#FFFFFF  text='Development with IBM Bob'
+
+  Shape[3] name='Box1'
+    type        : TEXT_BOX
+    position    : left=0.5cm  top=1.8cm
+    dimensions  : w=10.5cm  h=4.8cm
+    text        : ''
+      Word count : 0
+      Word wrap  : None
+      Para[0] align=INHERIT  text=''
+
+  Shape[4] name='Step1Label'
+    type        : TEXT_BOX
+    position    : left=0.7cm  top=2.0cm
+    dimensions  : w=10.1cm  h=0.7cm
+    text        : '1  TOURISM KNOWLEDGE AGENT'
+      Word count : 4
+      Word wrap  : None
+      Para[0] align=LEFT  text='1  TOURISM KNOWLEDGE AGENT'
+        Run[0] font=IBM Plex Sans  size=13.0pt  bold=True  italic=None  color=#1F3864  text='1  TOURISM KNOWLEDGE AGENT'
+
+  Shape[5] name='Step1Body'
+    type        : TEXT_BOX
+    position    : left=0.7cm  top=2.8cm
+    dimensions  : w=10.1cm  h=3.5cm
+    text        : 'Configured in IBM Bob with RAG tools attached to ecological databases, Rann tourism records, and Utsav footfall data for accurate knowledge retrieval.'
+      Word count : 22
+      Word wrap  : None
+      Para[0] align=LEFT  text='Configured in IBM Bob with RAG tools attached to ecological databases, Rann tour'
+        Run[0] font=IBM Plex Sans  size=12.0pt  bold=False  italic=None  color=#333333  text='Configured in IBM Bob with RAG tools attached to ecological '
+
+  Shape[6] name='Box2'
+    type        : TEXT_BOX
+    position    : left=11.7cm  top=1.8cm
+    dimensions  : w=10.5cm  h=4.8cm
+    text        : ''
+      Word count : 0
+      Word wrap  : None
+      Para[0] align=INHERIT  text=''
+
+  Shape[7] name='Step2Label'
+    type        : TEXT_BOX
+    position    : left=11.9cm  top=2.0cm
+    dimensions  : w=10.1cm  h=0.7cm
+    text        : '2  ITINERARY AGENT'
+      Word count : 3
+      Word wrap  : None
+      Para[0] align=LEFT  text='2  ITINERARY AGENT'
+        Run[0] font=IBM Plex Sans  size=13.0pt  bold=True  italic=None  color=#1F3864  text='2  ITINERARY AGENT'
+
+  Shape[8] name='Step2Body'
+    type        : TEXT_BOX
+    position    : left=11.9cm  top=2.8cm
+    dimensions  : w=10.1cm  h=3.5cm
+    text        : 'Bob generates personalized, low-impact visitor routes and schedules based on forecasted load, capacity limits, and group preferences using Granite 3.2-8B.'
+      Word count : 20
+      Word wrap  : None
+      Para[0] align=LEFT  text='Bob generates personalized, low-impact visitor routes and schedules based on for'
+        Run[0] font=IBM Plex Sans  size=12.0pt  bold=False  italic=None  color=#333333  text='Bob generates personalized, low-impact visitor routes and sc'
+
+  Shape[9] name='Box3'
+    type        : TEXT_BOX
+    position    : left=22.9cm  top=1.8cm
+    dimensions  : w=10.5cm  h=4.8cm
+    text        : ''
+      Word count : 0
+      Word wrap  : None
+      Para[0] align=INHERIT  text=''
+
+  Shape[10] name='Step3Label'
+    type        : TEXT_BOX
+    position    : left=23.1cm  top=2.0cm
+    dimensions  : w=10.1cm  h=0.7cm
+    text        : '3  CARRYING CAPACITY AGENT'
+      Word count : 4
+      Word wrap  : None
+      Para[0] align=LEFT  text='3  CARRYING CAPACITY AGENT'
+        Run[0] font=IBM Plex Sans  size=13.0pt  bold=True  italic=None  color=#1F3864  text='3  CARRYING CAPACITY AGENT'
+
+  Shape[11] name='Step3Body'
+    type        : TEXT_BOX
+    position    : left=23.1cm  top=2.8cm
+    dimensions  : w=10.1cm  h=3.5cm
+    text        : 'Determines sustainable visitor thresholds using ecosystem sensitivity, salt-flat integrity, flamingo breeding data, and real-time environmental inputs.'
+      Word count : 16
+      Word wrap  : None
+      Para[0] align=LEFT  text='Determines sustainable visitor thresholds using ecosystem sensitivity, salt-flat'
+        Run[0] font=IBM Plex Sans  size=12.0pt  bold=False  italic=None  color=#333333  text='Determines sustainable visitor thresholds using ecosystem se'
+
+  Shape[12] name='Box4'
+    type        : TEXT_BOX
+    position    : left=0.5cm  top=7.2cm
+    dimensions  : w=10.5cm  h=4.8cm
+    text        : ''
+      Word count : 0
+      Word wrap  : None
+      Para[0] align=INHERIT  text=''
+
+  Shape[13] name='Step4Label'
+    type        : TEXT_BOX
+    position    : left=0.7cm  top=7.4cm
+    dimensions  : w=10.1cm  h=0.7cm
+    text        : '4  VISITOR CHECK-IN AGENT'
+      Word count : 4
+      Word wrap  : None
+      Para[0] align=LEFT  text='4  VISITOR CHECK-IN AGENT'
+        Run[0] font=IBM Plex Sans  size=13.0pt  bold=True  italic=None  color=#1F3864  text='4  VISITOR CHECK-IN AGENT'
+
+  Shape[14] name='Step4Body'
+    type        : TEXT_BOX
+    position    : left=0.7cm  top=8.2cm
+    dimensions  : w=10.1cm  h=3.5cm
+    text        : 'Tracks live crowd density, issues instant rerouting alerts when zones hit thresholds, and logs check-in data for capacity-management feedback loops.'
+      Word count : 20
+      Word wrap  : None
+      Para[0] align=LEFT  text='Tracks live crowd density, issues instant rerouting alerts when zones hit thresh'
+        Run[0] font=IBM Plex Sans  size=12.0pt  bold=False  italic=None  color=#333333  text='Tracks live crowd density, issues instant rerouting alerts w'
+
+  Shape[15] name='Box5'
+    type        : TEXT_BOX
+    position    : left=11.7cm  top=7.2cm
+    dimensions  : w=10.5cm  h=4.8cm
+    text        : ''
+      Word count : 0
+      Word wrap  : None
+      Para[0] align=INHERIT  text=''
+
+  Shape[16] name='Step5Label'
+    type        : TEXT_BOX
+    position    : left=11.9cm  top=7.4cm
+    dimensions  : w=10.1cm  h=0.7cm
+    text        : '5  COMMUNITY LINKAGE AGENT'
+      Word count : 4
+      Word wrap  : None
+      Para[0] align=LEFT  text='5  COMMUNITY LINKAGE AGENT'
+        Run[0] font=IBM Plex Sans  size=13.0pt  bold=True  italic=None  color=#1F3864  text='5  COMMUNITY LINKAGE AGENT'
+
+  Shape[17] name='Step5Body'
+    type        : TEXT_BOX
+    position    : left=11.9cm  top=8.2cm
+    dimensions  : w=10.1cm  h=3.5cm
+    text        : 'Connects visitor activity with local artisan businesses and Banni community feedback to balance tourism revenue with resident well-being.'
+      Word count : 18
+      Word wrap  : None
+      Para[0] align=LEFT  text='Connects visitor activity with local artisan businesses and Banni community feed'
+        Run[0] font=IBM Plex Sans  size=12.0pt  bold=False  italic=None  color=#333333  text='Connects visitor activity with local artisan businesses and '
+
+  Shape[18] name='Box6'
+    type        : TEXT_BOX
+    position    : left=22.9cm  top=7.2cm
+    dimensions  : w=10.5cm  h=4.8cm
+    text        : ''
+      Word count : 0
+      Word wrap  : None
+      Para[0] align=INHERIT  text=''
+
+  Shape[19] name='Step6Label'
+    type        : TEXT_BOX
+    position    : left=23.1cm  top=7.4cm
+    dimensions  : w=10.1cm  h=0.7cm
+    text        : '6  TOURISM IMPACT DASHBOARD'
+      Word count : 4
+      Word wrap  : None
+      Para[0] align=LEFT  text='6  TOURISM IMPACT DASHBOARD'
+        Run[0] font=IBM Plex Sans  size=13.0pt  bold=True  italic=None  color=#1F3864  text='6  TOURISM IMPACT DASHBOARD'
+
+  Shape[20] name='Step6Body'
+    type        : TEXT_BOX
+    position    : left=23.1cm  top=8.2cm
+    dimensions  : w=10.1cm  h=3.5cm
+    text        : 'Aggregates forecast, capacity, and actual visitor data into visual impact metrics for tourism-board stakeholders to make data-driven decisions.'
+      Word count : 18
+      Word wrap  : None
+      Para[0] align=LEFT  text='Aggregates forecast, capacity, and actual visitor data into visual impact metric'
+        Run[0] font=IBM Plex Sans  size=12.0pt  bold=False  italic=None  color=#333333  text='Aggregates forecast, capacity, and actual visitor data into '
+
+  Shape[21] name='Box7'
+    type        : TEXT_BOX
+    position    : left=0.5cm  top=12.6cm
+    dimensions  : w=10.5cm  h=4.5cm
+    text        : ''
+      Word count : 0
+      Word wrap  : None
+      Para[0] align=INHERIT  text=''
+
+  Shape[22] name='Step7Label'
+    type        : TEXT_BOX
+    position    : left=0.7cm  top=12.8cm
+    dimensions  : w=10.1cm  h=0.7cm
+    text        : '7  BOB ORCHESTRATION'
+      Word count : 3
+      Word wrap  : None
+      Para[0] align=LEFT  text='7  BOB ORCHESTRATION'
+        Run[0] font=IBM Plex Sans  size=13.0pt  bold=True  italic=None  color=#1F3864  text='7  BOB ORCHESTRATION'
+
+  Shape[23] name='Step7Body'
+    type        : TEXT_BOX
+    position    : left=0.7cm  top=13.6cm
+    dimensions  : w=10.1cm  h=3.0cm
+    text        : 'IBM Bob visually connects all five agents, defines tools, sets RAG bindings to watsonx.ai, and orchestrates the end-to-end workflow without manual code.'
+      Word count : 22
+      Word wrap  : None
+      Para[0] align=LEFT  text='IBM Bob visually connects all five agents, defines tools, sets RAG bindings to w'
+        Run[0] font=IBM Plex Sans  size=12.0pt  bold=False  italic=None  color=#333333  text='IBM Bob visually connects all five agents, defines tools, se'
+
+  Shape[24] name='Box8'
+    type        : TEXT_BOX
+    position    : left=11.7cm  top=12.6cm
+    dimensions  : w=10.5cm  h=4.5cm
+    text        : ''
+      Word count : 0
+      Word wrap  : None
+      Para[0] align=INHERIT  text=''
+
+  Shape[25] name='Step8Label'
+    type        : TEXT_BOX
+    position    : left=11.9cm  top=12.8cm
+    dimensions  : w=10.1cm  h=0.7cm
+    text        : '8  CODE & CONFIG REVIEW'
+      Word count : 5
+      Word wrap  : None
+      Para[0] align=LEFT  text='8  CODE & CONFIG REVIEW'
+        Run[0] font=IBM Plex Sans  size=13.0pt  bold=True  italic=None  color=#1F3864  text='8  CODE & CONFIG REVIEW'
+
+  Shape[26] name='Step8Body'
+    type        : TEXT_BOX
+    position    : left=11.9cm  top=13.6cm
+    dimensions  : w=10.1cm  h=3.0cm
+    text        : 'Team reviews Bob-generated agent configuration, tool bindings, and Granite prompt templates for correctness, ecological accuracy, and completeness.'
+      Word count : 17
+      Word wrap  : None
+      Para[0] align=LEFT  text='Team reviews Bob-generated agent configuration, tool bindings, and Granite promp'
+        Run[0] font=IBM Plex Sans  size=12.0pt  bold=False  italic=None  color=#333333  text='Team reviews Bob-generated agent configuration, tool binding'
+
+  Shape[27] name='Box9'
+    type        : TEXT_BOX
+    position    : left=22.9cm  top=12.6cm
+    dimensions  : w=10.5cm  h=4.5cm
+    text        : ''
+      Word count : 0
+      Word wrap  : None
+      Para[0] align=INHERIT  text=''
+
+  Shape[28] name='Step9Label'
+    type        : TEXT_BOX
+    position    : left=23.1cm  top=12.8cm
+    dimensions  : w=10.1cm  h=0.7cm
+    text        : '9  VALIDATE & DEPLOY'
+      Word count : 4
+      Word wrap  : None
+      Para[0] align=LEFT  text='9  VALIDATE & DEPLOY'
+        Run[0] font=IBM Plex Sans  size=13.0pt  bold=True  italic=None  color=#1F3864  text='9  VALIDATE & DEPLOY'
+
+  Shape[29] name='Step9Body'
+    type        : TEXT_BOX
+    position    : left=23.1cm  top=13.6cm
+    dimensions  : w=10.1cm  h=3.0cm
+    text        : 'Run the planner end-to-end on IBM Cloud, validate itinerary outputs against ecological thresholds, and deploy via watsonx.ai for scalable tourist access.'
+      Word count : 21
+      Word wrap  : None
+      Para[0] align=LEFT  text='Run the planner end-to-end on IBM Cloud, validate itinerary outputs against ecol'
+        Run[0] font=IBM Plex Sans  size=12.0pt  bold=False  italic=None  color=#333333  text='Run the planner end-to-end on IBM Cloud, validate itinerary '
+
+========================================================================
+  SLIDE 4  |  Layout index=0  name='Blank'
+========================================================================
+  Background: SOLID #FFFFFF
+  Shape count: 11
+
+  Shape[0] name='TopBar'
+    type        : TEXT_BOX
+    position    : left=0.0cm  top=0.0cm
+    dimensions  : w=33.87cm  h=1.5cm
+    text        : ''
+      Word count : 0
+      Word wrap  : None
+      Para[0] align=INHERIT  text=''
+
+  Shape[1] name='BottomBar'
+    type        : TEXT_BOX
+    position    : left=0.0cm  top=17.6cm
+    dimensions  : w=33.87cm  h=0.6cm
+    text        : ''
+      Word count : 0
+      Word wrap  : None
+      Para[0] align=INHERIT  text=''
+
+  Shape[2] name='PageTitle'
+    type        : TEXT_BOX
+    position    : left=1.2cm  top=0.15cm
+    dimensions  : w=31.0cm  h=1.2cm
+    text        : 'IBM Bob — Files & Agent Workflow'
+      Word count : 7
+      Word wrap  : None
+      Para[0] align=LEFT  text='IBM Bob — Files & Agent Workflow'
+        Run[0] font=IBM Plex Sans  size=24.0pt  bold=True  italic=None  color=#FFFFFF  text='IBM Bob — Files & Agent Workflow'
+
+  Shape[3] name='LeftPanel'
+    type        : TEXT_BOX
+    position    : left=0.5cm  top=1.8cm
+    dimensions  : w=16.2cm  h=15.3cm
+    text        : ''
+      Word count : 0
+      Word wrap  : None
+      Para[0] align=INHERIT  text=''
+
+  Shape[4] name='LeftLabel'
+    type        : TEXT_BOX
+    position    : left=0.7cm  top=2.0cm
+    dimensions  : w=15.8cm  h=0.8cm
+    text        : 'IBM Bob — Agent Workflow View'
+      Word count : 6
+      Word wrap  : None
+      Para[0] align=LEFT  text='IBM Bob — Agent Workflow View'
+        Run[0] font=IBM Plex Sans  size=14.0pt  bold=True  italic=None  color=#1F3864  text='IBM Bob — Agent Workflow View'
+
+  Shape[5] name='LeftNote'
+    type        : TEXT_BOX
+    position    : left=0.7cm  top=3.0cm
+    dimensions  : w=15.8cm  h=13.5cm
+    text        : "[Screenshot: IBM Bob's visual interface showing the full multi-agent pipeline — Tourism Knowledge, Itinerary, Carrying Capacity Advisory, Visitor Check-in, and Community Linkage agents connected end-t"
+      Word count : 32
+      Word wrap  : None
+      Para[0] align=CENTER  text="[Screenshot: IBM Bob's visual interface showing the full multi-agent pipeline — "
+        Run[0] font=IBM Plex Sans  size=13.0pt  bold=False  italic=None  color=#555555  text="[Screenshot: IBM Bob's visual interface showing the full mul"
+
+  Shape[6] name='RightPanel'
+    type        : TEXT_BOX
+    position    : left=17.2cm  top=1.8cm
+    dimensions  : w=16.2cm  h=15.3cm
+    text        : ''
+      Word count : 0
+      Word wrap  : None
+      Para[0] align=INHERIT  text=''
+
+  Shape[7] name='RightLabel'
+    type        : TEXT_BOX
+    position    : left=17.4cm  top=2.0cm
+    dimensions  : w=15.8cm  h=0.8cm
+    text        : 'IBM Bob — Agent & Tooling Configuration'
+      Word count : 7
+      Word wrap  : None
+      Para[0] align=LEFT  text='IBM Bob — Agent & Tooling Configuration'
+        Run[0] font=IBM Plex Sans  size=14.0pt  bold=True  italic=None  color=#1F3864  text='IBM Bob — Agent & Tooling Configuration'
+
+  Shape[8] name='RightNote'
+    type        : TEXT_BOX
+    position    : left=17.4cm  top=3.0cm
+    dimensions  : w=15.8cm  h=13.5cm
+    text        : '[Screenshot: Each agent wired to its specific tools — Itinerary Agent bound to Granite 3.2-8B, Carrying Capacity Advisory Agent interfaced with the vector database for RAG-based ecological retrieval, '
+      Word count : 37
+      Word wrap  : None
+      Para[0] align=CENTER  text='[Screenshot: Each agent wired to its specific tools — Itinerary Agent bound to G'
+        Run[0] font=IBM Plex Sans  size=13.0pt  bold=False  italic=None  color=#555555  text='[Screenshot: Each agent wired to its specific tools — Itiner'
+
+  Shape[9] name='Picture 2'
+    type        : PICTURE
+    position    : left=0.67cm  top=7.16cm
+    dimensions  : w=14.92cm  h=8.89cm
+    image name  : Picture 2
+
+  Shape[10] name='Picture 4'
+    type        : PICTURE
+    position    : left=17.56cm  top=7.16cm
+    dimensions  : w=15.8cm  h=8.89cm
+    image name  : Picture 4
+
+========================================================================
+  SLIDE 5  |  Layout index=0  name='Blank'
+========================================================================
+  Background: SOLID #FFFFFF
+  Shape count: 19
+
+  Shape[0] name='TopBar'
+    type        : TEXT_BOX
+    position    : left=0.0cm  top=0.0cm
+    dimensions  : w=33.87cm  h=1.5cm
+    text        : ''
+      Word count : 0
+      Word wrap  : None
+      Para[0] align=INHERIT  text=''
+
+  Shape[1] name='BottomBar'
+    type        : TEXT_BOX
+    position    : left=0.0cm  top=17.6cm
+    dimensions  : w=33.87cm  h=0.6cm
+    text        : ''
+      Word count : 0
+      Word wrap  : None
+      Para[0] align=INHERIT  text=''
+
+  Shape[2] name='PageTitle'
+    type        : TEXT_BOX
+    position    : left=1.2cm  top=0.15cm
+    dimensions  : w=31.0cm  h=1.2cm
+    text        : 'Features of the Project'
+      Word count : 4
+      Word wrap  : None
+      Para[0] align=LEFT  text='Features of the Project'
+        Run[0] font=IBM Plex Sans  size=24.0pt  bold=True  italic=None  color=#FFFFFF  text='Features of the Project'
+
+  Shape[3] name='Box1'
+    type        : TEXT_BOX
+    position    : left=0.5cm  top=1.8cm
+    dimensions  : w=16.0cm  h=15.3cm
+    text        : ''
+      Word count : 0
+      Word wrap  : None
+      Para[0] align=INHERIT  text=''
+
+  Shape[4] name='F1Label'
+    type        : TEXT_BOX
+    position    : left=0.7cm  top=2.0cm
+    dimensions  : w=15.5cm  h=0.8cm
+    text        : 'MULTI-AGENT AI SYSTEM'
+      Word count : 3
+      Word wrap  : None
+      Para[0] align=LEFT  text='MULTI-AGENT AI SYSTEM'
+        Run[0] font=IBM Plex Sans  size=14.0pt  bold=True  italic=None  color=#1F3864  text='MULTI-AGENT AI SYSTEM'
+
+  Shape[5] name='F1Body'
+    type        : TEXT_BOX
+    position    : left=0.7cm  top=3.0cm
+    dimensions  : w=15.5cm  h=6.0cm
+    text        : '5 specialized agents (Tourist Load Forecasting, Sustainability Itinerary, Ecological Capacity, Tourism Impact Dashboard, and Community Linkage) collaborate in a relay to plan, monitor, and act on eco-'
+      Word count : 43
+      Word wrap  : None
+      Para[0] align=LEFT  text='5 specialized agents (Tourist Load Forecasting, Sustainability Itinerary, Ecolog'
+        Run[0] font=IBM Plex Sans  size=13.0pt  bold=False  italic=None  color=#333333  text='5 specialized agents (Tourist Load Forecasting, Sustainabili'
+
+  Shape[6] name='F1Italic'
+    type        : TEXT_BOX
+    position    : left=0.7cm  top=9.2cm
+    dimensions  : w=15.5cm  h=7.5cm
+    text        : 'No other tourism system combines multi-agent AI with real-time ecological carrying-capacity management.'
+      Word count : 12
+      Word wrap  : None
+      Para[0] align=LEFT  text='No other tourism system combines multi-agent AI with real-time ecological carryi'
+        Run[0] font=IBM Plex Sans  size=12.0pt  bold=False  italic=True  color=#1F3864  text='No other tourism system combines multi-agent AI with real-ti'
+
+  Shape[7] name='Box2'
+    type        : TEXT_BOX
+    position    : left=17.2cm  top=1.8cm
+    dimensions  : w=7.7cm  h=7.3cm
+    text        : ''
+      Word count : 0
+      Word wrap  : None
+      Para[0] align=INHERIT  text=''
+
+  Shape[8] name='F2Label'
+    type        : TEXT_BOX
+    position    : left=17.4cm  top=2.0cm
+    dimensions  : w=7.3cm  h=0.8cm
+    text        : 'RAG-BASED DATA RETRIEVAL'
+      Word count : 3
+      Word wrap  : None
+      Para[0] align=LEFT  text='RAG-BASED DATA RETRIEVAL'
+        Run[0] font=IBM Plex Sans  size=13.0pt  bold=True  italic=None  color=#1F3864  text='RAG-BASED DATA RETRIEVAL'
+
+  Shape[9] name='F2Body'
+    type        : TEXT_BOX
+    position    : left=17.4cm  top=3.0cm
+    dimensions  : w=7.3cm  h=5.7cm
+    text        : 'Fetches real-time ecological and footfall data from trusted sources — reducing misinformation and ensuring trustworthy, grounded recommendations for every visitor query.'
+      Word count : 21
+      Word wrap  : None
+      Para[0] align=LEFT  text='Fetches real-time ecological and footfall data from trusted sources — reducing m'
+        Run[0] font=IBM Plex Sans  size=12.0pt  bold=False  italic=None  color=#333333  text='Fetches real-time ecological and footfall data from trusted '
+
+  Shape[10] name='Box3'
+    type        : TEXT_BOX
+    position    : left=25.6cm  top=1.8cm
+    dimensions  : w=7.7cm  h=7.3cm
+    text        : ''
+      Word count : 0
+      Word wrap  : None
+      Para[0] align=INHERIT  text=''
+
+  Shape[11] name='F3Label'
+    type        : TEXT_BOX
+    position    : left=25.8cm  top=2.0cm
+    dimensions  : w=7.3cm  h=0.8cm
+    text        : 'REAL-TIME VISITOR TRACKING'
+      Word count : 3
+      Word wrap  : None
+      Para[0] align=LEFT  text='REAL-TIME VISITOR TRACKING'
+        Run[0] font=IBM Plex Sans  size=14.0pt  bold=True  italic=None  color=#1F3864  text='REAL-TIME VISITOR TRACKING'
+
+  Shape[12] name='F3Body'
+    type        : TEXT_BOX
+    position    : left=25.8cm  top=3.0cm
+    dimensions  : w=7.3cm  h=5.7cm
+    text        : 'Live crowd-density alerts with instant rerouting to less-congested zones. Check-in data feeds back into capacity thresholds continuously throughout the day.'
+      Word count : 20
+      Word wrap  : None
+      Para[0] align=LEFT  text='Live crowd-density alerts with instant rerouting to less-congested zones. Check-'
+        Run[0] font=IBM Plex Sans  size=12.0pt  bold=False  italic=None  color=#333333  text='Live crowd-density alerts with instant rerouting to less-con'
+
+  Shape[13] name='Box4'
+    type        : TEXT_BOX
+    position    : left=17.2cm  top=9.8cm
+    dimensions  : w=7.7cm  h=7.3cm
+    text        : ''
+      Word count : 0
+      Word wrap  : None
+      Para[0] align=INHERIT  text=''
+
+  Shape[14] name='F4Label'
+    type        : TEXT_BOX
+    position    : left=17.4cm  top=10.0cm
+    dimensions  : w=7.3cm  h=0.8cm
+    text        : 'HYPER-PERSONALIZED ITINERARY'
+      Word count : 2
+      Word wrap  : None
+      Para[0] align=LEFT  text='HYPER-PERSONALIZED ITINERARY'
+        Run[0] font=IBM Plex Sans  size=14.0pt  bold=True  italic=None  color=#1F3864  text='HYPER-PERSONALIZED ITINERARY'
+
+  Shape[15] name='F4Body'
+    type        : TEXT_BOX
+    position    : left=17.4cm  top=11.4cm
+    dimensions  : w=7.3cm  h=5.7cm
+    text        : 'Tailors routes by interests, group size, accessibility needs, lunar calendar events, and travel dates — so every visitor gets a uniquely suited, low-impact schedule.'
+      Word count : 24
+      Word wrap  : None
+      Para[0] align=LEFT  text='Tailors routes by interests, group size, accessibility needs, lunar calendar eve'
+        Run[0] font=IBM Plex Sans  size=12.0pt  bold=False  italic=None  color=#333333  text='Tailors routes by interests, group size, accessibility needs'
+
+  Shape[16] name='Box5'
+    type        : TEXT_BOX
+    position    : left=25.6cm  top=9.8cm
+    dimensions  : w=7.7cm  h=7.3cm
+    text        : ''
+      Word count : 0
+      Word wrap  : None
+      Para[0] align=INHERIT  text=''
+
+  Shape[17] name='F5Label'
+    type        : TEXT_BOX
+    position    : left=25.8cm  top=10.0cm
+    dimensions  : w=7.3cm  h=0.8cm
+    text        : 'PREVENTIVE CONSERVATION'
+      Word count : 2
+      Word wrap  : None
+      Para[0] align=LEFT  text='PREVENTIVE CONSERVATION'
+        Run[0] font=IBM Plex Sans  size=14.0pt  bold=True  italic=None  color=#1F3864  text='PREVENTIVE CONSERVATION'
+
+  Shape[18] name='F5Body'
+    type        : TEXT_BOX
+    position    : left=25.6cm  top=11.4cm
+    dimensions  : w=7.3cm  h=5.7cm
+    text        : 'Actively protects flamingo breeding cycles, salt-flat integrity, and water resources by recommending low-impact windows and staggered visitor schedules to prevent ecological damage.'
+      Word count : 22
+      Word wrap  : None
+      Para[0] align=LEFT  text='Actively protects flamingo breeding cycles, salt-flat integrity, and water resou'
+        Run[0] font=IBM Plex Sans  size=12.0pt  bold=False  italic=None  color=#333333  text='Actively protects flamingo breeding cycles, salt-flat integr'
+
+========================================================================
+  SLIDE 6  |  Layout index=0  name='Blank'
+========================================================================
+  Background: SOLID #FFFFFF
+  Shape count: 27
+
+  Shape[0] name='TopBar'
+    type        : TEXT_BOX
+    position    : left=0.0cm  top=0.0cm
+    dimensions  : w=33.87cm  h=1.5cm
+    text        : ''
+      Word count : 0
+      Word wrap  : None
+      Para[0] align=INHERIT  text=''
+
+  Shape[1] name='BottomBar'
+    type        : TEXT_BOX
+    position    : left=0.0cm  top=17.6cm
+    dimensions  : w=33.87cm  h=0.6cm
+    text        : ''
+      Word count : 0
+      Word wrap  : None
+      Para[0] align=INHERIT  text=''
+
+  Shape[2] name='PageTitle'
+    type        : TEXT_BOX
+    position    : left=1.2cm  top=0.15cm
+    dimensions  : w=31.0cm  h=1.2cm
+    text        : 'Novelty & Future Scope'
+      Word count : 4
+      Word wrap  : None
+      Para[0] align=LEFT  text='Novelty & Future Scope'
+        Run[0] font=IBM Plex Sans  size=24.0pt  bold=True  italic=None  color=#FFFFFF  text='Novelty & Future Scope'
+
+  Shape[3] name='NoveltyBox'
+    type        : TEXT_BOX
+    position    : left=0.5cm  top=1.8cm
+    dimensions  : w=16.2cm  h=15.3cm
+    text        : ''
+      Word count : 0
+      Word wrap  : None
+      Para[0] align=INHERIT  text=''
+
+  Shape[4] name='NoveltyHeader'
+    type        : TEXT_BOX
+    position    : left=0.7cm  top=2.0cm
+    dimensions  : w=15.8cm  h=0.8cm
+    text        : 'NOVELTY & UNIQUENESS'
+      Word count : 3
+      Word wrap  : None
+      Para[0] align=LEFT  text='NOVELTY & UNIQUENESS'
+        Run[0] font=IBM Plex Sans  size=14.0pt  bold=True  italic=None  color=#1F3864  text='NOVELTY & UNIQUENESS'
+
+  Shape[5] name='N1'
+    type        : TEXT_BOX
+    position    : left=0.7cm  top=3.1cm
+    dimensions  : w=15.8cm  h=0.6cm
+    text        : 'Multi-Agent Intelligence'
+      Word count : 2
+      Word wrap  : None
+      Para[0] align=LEFT  text='Multi-Agent Intelligence'
+        Run[0] font=IBM Plex Sans  size=13.0pt  bold=True  italic=None  color=#1F3864  text='Multi-Agent Intelligence'
+
+  Shape[6] name='N1Body'
+    type        : TEXT_BOX
+    position    : left=0.7cm  top=3.8cm
+    dimensions  : w=15.8cm  h=1.0cm
+    text        : 'Specialized agents collaborate for context-aware, ecologically sound guidance — no single-agent chatbot handles this complexity.'
+      Word count : 15
+      Word wrap  : None
+      Para[0] align=LEFT  text='Specialized agents collaborate for context-aware, ecologically sound guidance — '
+        Run[0] font=IBM Plex Sans  size=12.0pt  bold=False  italic=None  color=#333333  text='Specialized agents collaborate for context-aware, ecological'
+
+  Shape[7] name='N2'
+    type        : TEXT_BOX
+    position    : left=0.7cm  top=5.1cm
+    dimensions  : w=15.8cm  h=0.6cm
+    text        : 'RAG-Based Accuracy'
+      Word count : 2
+      Word wrap  : None
+      Para[0] align=LEFT  text='RAG-Based Accuracy'
+        Run[0] font=IBM Plex Sans  size=13.0pt  bold=True  italic=None  color=#1F3864  text='RAG-Based Accuracy'
+
+  Shape[8] name='N2Body'
+    type        : TEXT_BOX
+    position    : left=0.7cm  top=5.8cm
+    dimensions  : w=15.8cm  h=1.0cm
+    text        : 'Real-time data retrieval from ecological and tourism sources reduces misinformation and ensures trustworthy, grounded recommendations.'
+      Word count : 15
+      Word wrap  : None
+      Para[0] align=LEFT  text='Real-time data retrieval from ecological and tourism sources reduces misinformat'
+        Run[0] font=IBM Plex Sans  size=12.0pt  bold=False  italic=None  color=#333333  text='Real-time data retrieval from ecological and tourism sources'
+
+  Shape[9] name='N3'
+    type        : TEXT_BOX
+    position    : left=0.7cm  top=7.1cm
+    dimensions  : w=15.8cm  h=0.6cm
+    text        : 'Hyper-Personalization'
+      Word count : 1
+      Word wrap  : None
+      Para[0] align=LEFT  text='Hyper-Personalization'
+        Run[0] font=IBM Plex Sans  size=13.0pt  bold=True  italic=None  color=#1F3864  text='Hyper-Personalization'
+
+  Shape[10] name='N3Body'
+    type        : TEXT_BOX
+    position    : left=0.7cm  top=7.8cm
+    dimensions  : w=15.8cm  h=1.0cm
+    text        : 'Tailors itineraries by interests, group size, mobility, and travel dates — every visitor gets a uniquely suited, low-impact schedule.'
+      Word count : 19
+      Word wrap  : None
+      Para[0] align=LEFT  text='Tailors itineraries by interests, group size, mobility, and travel dates — every'
+        Run[0] font=IBM Plex Sans  size=12.0pt  bold=False  italic=None  color=#333333  text='Tailors itineraries by interests, group size, mobility, and '
+
+  Shape[11] name='N4'
+    type        : TEXT_BOX
+    position    : left=0.7cm  top=9.1cm
+    dimensions  : w=15.8cm  h=0.6cm
+    text        : 'Real-Time Feedback Loop'
+      Word count : 3
+      Word wrap  : None
+      Para[0] align=LEFT  text='Real-Time Feedback Loop'
+        Run[0] font=IBM Plex Sans  size=13.0pt  bold=True  italic=None  color=#1F3864  text='Real-Time Feedback Loop'
+
+  Shape[12] name='N4Body'
+    type        : TEXT_BOX
+    position    : left=0.7cm  top=9.8cm
+    dimensions  : w=15.8cm  h=1.0cm
+    text        : 'Continuously adapts based on live crowd-density data and visitor check-ins — protecting wildlife cycles and salt-flat integrity in real time.'
+      Word count : 20
+      Word wrap  : None
+      Para[0] align=LEFT  text='Continuously adapts based on live crowd-density data and visitor check-ins — pro'
+        Run[0] font=IBM Plex Sans  size=12.0pt  bold=False  italic=None  color=#333333  text='Continuously adapts based on live crowd-density data and vis'
+
+  Shape[13] name='N5'
+    type        : TEXT_BOX
+    position    : left=0.7cm  top=11.1cm
+    dimensions  : w=15.8cm  h=0.6cm
+    text        : 'Scalable & Enterprise-Ready'
+      Word count : 3
+      Word wrap  : None
+      Para[0] align=LEFT  text='Scalable & Enterprise-Ready'
+        Run[0] font=IBM Plex Sans  size=13.0pt  bold=True  italic=None  color=#1F3864  text='Scalable & Enterprise-Ready'
+
+  Shape[14] name='N5Body'
+    type        : TEXT_BOX
+    position    : left=0.7cm  top=11.8cm
+    dimensions  : w=15.8cm  h=1.0cm
+    text        : 'Built on IBM watsonx.ai with Granite models for tourism-board-scale deployment — including peak loads during Rann Utsav festival seasons.'
+      Word count : 19
+      Word wrap  : None
+      Para[0] align=LEFT  text='Built on IBM watsonx.ai with Granite models for tourism-board-scale deployment —'
+        Run[0] font=IBM Plex Sans  size=12.0pt  bold=False  italic=None  color=#333333  text='Built on IBM watsonx.ai with Granite models for tourism-boar'
+
+  Shape[15] name='ScopeBox'
+    type        : TEXT_BOX
+    position    : left=17.2cm  top=1.8cm
+    dimensions  : w=16.2cm  h=15.3cm
+    text        : ''
+      Word count : 0
+      Word wrap  : None
+      Para[0] align=INHERIT  text=''
+
+  Shape[16] name='ScopeHeader'
+    type        : TEXT_BOX
+    position    : left=17.4cm  top=2.0cm
+    dimensions  : w=15.8cm  h=0.8cm
+    text        : 'FUTURE SCOPE'
+      Word count : 2
+      Word wrap  : None
+      Para[0] align=LEFT  text='FUTURE SCOPE'
+        Run[0] font=IBM Plex Sans  size=14.0pt  bold=True  italic=None  color=#1F3864  text='FUTURE SCOPE'
+
+  Shape[17] name='FS1'
+    type        : TEXT_BOX
+    position    : left=17.4cm  top=3.1cm
+    dimensions  : w=15.8cm  h=0.6cm
+    text        : '01   IoT Sensors & Satellite Monitoring'
+      Word count : 6
+      Word wrap  : None
+      Para[0] align=LEFT  text='01   IoT Sensors & Satellite Monitoring'
+        Run[0] font=IBM Plex Sans  size=13.0pt  bold=True  italic=None  color=#1F3864  text='01   IoT Sensors & Satellite Monitoring'
+
+  Shape[18] name='FS1Body'
+    type        : TEXT_BOX
+    position    : left=17.4cm  top=3.8cm
+    dimensions  : w=15.8cm  h=2.0cm
+    text        : 'Integrate real-time environmental sensors and satellite imagery for water levels, soil salinity, wildlife movement, and weather patterns — enabling dynamic zone-wise recommendations based on actual ec'
+      Word count : 27
+      Word wrap  : None
+      Para[0] align=LEFT  text='Integrate real-time environmental sensors and satellite imagery for water levels'
+        Run[0] font=IBM Plex Sans  size=12.0pt  bold=False  italic=None  color=#333333  text='Integrate real-time environmental sensors and satellite imag'
+
+  Shape[19] name='FS2'
+    type        : TEXT_BOX
+    position    : left=17.4cm  top=6.3cm
+    dimensions  : w=15.8cm  h=0.6cm
+    text        : '02   AI Voice Assistant & Multilingual Support'
+      Word count : 7
+      Word wrap  : None
+      Para[0] align=LEFT  text='02   AI Voice Assistant & Multilingual Support'
+        Run[0] font=IBM Plex Sans  size=13.0pt  bold=True  italic=None  color=#1F3864  text='02   AI Voice Assistant & Multilingual Support'
+
+  Shape[20] name='FS2Body'
+    type        : TEXT_BOX
+    position    : left=17.4cm  top=7.0cm
+    dimensions  : w=15.8cm  h=2.0cm
+    text        : 'Add a voice-enabled assistant with multilingual support — Gujarati, Hindi, English, and international languages — making the solution accessible to Banni community members and diverse international vi'
+      Word count : 27
+      Word wrap  : None
+      Para[0] align=LEFT  text='Add a voice-enabled assistant with multilingual support — Gujarati, Hindi, Engli'
+        Run[0] font=IBM Plex Sans  size=12.0pt  bold=False  italic=None  color=#333333  text='Add a voice-enabled assistant with multilingual support — Gu'
+
+  Shape[21] name='FS3'
+    type        : TEXT_BOX
+    position    : left=17.4cm  top=9.5cm
+    dimensions  : w=15.8cm  h=0.6cm
+    text        : '03   IBM Cloud Event Streams — Live Footfall Telemetry'
+      Word count : 9
+      Word wrap  : None
+      Para[0] align=LEFT  text='03   IBM Cloud Event Streams — Live Footfall Telemetry'
+        Run[0] font=IBM Plex Sans  size=13.0pt  bold=True  italic=None  color=#1F3864  text='03   IBM Cloud Event Streams — Live Footfall Telemetry'
+
+  Shape[22] name='FS3Body'
+    type        : TEXT_BOX
+    position    : left=17.4cm  top=10.2cm
+    dimensions  : w=15.8cm  h=1.5cm
+    text        : 'Replace simulated data with live event streams from entry-point sensors, ensuring the capacity agents operate on ground-truth visitor counts.'
+      Word count : 19
+      Word wrap  : None
+      Para[0] align=LEFT  text='Replace simulated data with live event streams from entry-point sensors, ensurin'
+        Run[0] font=IBM Plex Sans  size=12.0pt  bold=False  italic=None  color=#333333  text='Replace simulated data with live event streams from entry-po'
+
+  Shape[23] name='FS4'
+    type        : TEXT_BOX
+    position    : left=17.4cm  top=12.1cm
+    dimensions  : w=15.8cm  h=0.6cm
+    text        : '04   Full IBM Granite LLM — Real AI Responses via watsonx.ai'
+      Word count : 11
+      Word wrap  : None
+      Para[0] align=LEFT  text='04   Full IBM Granite LLM — Real AI Responses via watsonx.ai'
+        Run[0] font=IBM Plex Sans  size=13.0pt  bold=True  italic=None  color=#1F3864  text='04   Full IBM Granite LLM — Real AI Responses via watsonx.ai'
+
+  Shape[24] name='FS4Body'
+    type        : TEXT_BOX
+    position    : left=17.4cm  top=12.8cm
+    dimensions  : w=15.8cm  h=1.5cm
+    text        : 'Scale to full Granite model inference via watsonx.ai for richer, more nuanced itinerary and conservation advisory responses at production scale.'
+      Word count : 20
+      Word wrap  : None
+      Para[0] align=LEFT  text='Scale to full Granite model inference via watsonx.ai for richer, more nuanced it'
+        Run[0] font=IBM Plex Sans  size=12.0pt  bold=False  italic=None  color=#333333  text='Scale to full Granite model inference via watsonx.ai for ric'
+
+  Shape[25] name='FS5'
+    type        : TEXT_BOX
+    position    : left=17.4cm  top=14.7cm
+    dimensions  : w=15.8cm  h=0.6cm
+    text        : '05   Mobile Alerts & Field Ranger View'
+      Word count : 7
+      Word wrap  : None
+      Para[0] align=LEFT  text='05   Mobile Alerts & Field Ranger View'
+        Run[0] font=IBM Plex Sans  size=13.0pt  bold=True  italic=None  color=#1F3864  text='05   Mobile Alerts & Field Ranger View'
+
+  Shape[26] name='FS5Body'
+    type        : TEXT_BOX
+    position    : left=17.4cm  top=15.4cm
+    dimensions  : w=15.8cm  h=1.0cm
+    text        : 'On-site inspection app for park rangers with AI-generated zone health scores and visitor distribution maps.'
+      Word count : 15
+      Word wrap  : None
+      Para[0] align=LEFT  text='On-site inspection app for park rangers with AI-generated zone health scores and'
+        Run[0] font=IBM Plex Sans  size=12.0pt  bold=False  italic=None  color=#333333  text='On-site inspection app for park rangers with AI-generated zo'
+
+========================================================================
+  SLIDE-BY-SLIDE REPLACEMENT GUIDE
+========================================================================
+
+  Slide 1:
+    Title, subtitle, tagline text boxes are replaceable. Background gradient/image and logo shapes should be preserved. Replace: project name, one-liner description, team/institute line.
+
+  Slide 2:
+    Section header and bullet-list placeholders are replaceable. Replace: methodology list, tools used. Keep layout icons/graphics.
+
+  Slide 3:
+    Numbered list or step-box shapes are replaceable. Replace: 9 development stage labels. Keep shape geometry and colours.
+
+  Slide 4:
+    Image placeholder(s) and caption text boxes are replaceable. Replace: screenshot images and their captions. Keep frame shapes.
+
+  Slide 5:
+    Feature heading and body text boxes are replaceable. Replace: 6 feature titles + short descriptions. Keep icon shapes.
+
+  Slide 6:
+    Novelty bullets and future scope text boxes are replaceable. Replace: innovation points and future plan text. Keep decorative elements.
+
+========================================================================
+  END OF ANALYSIS
+========================================================================

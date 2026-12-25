@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block heading %}Profile & preferences{% endblock %}
+{% block body %}
+{% set agent_key = 'profile' %}
+{% set agent_title = 'Profile Agent' %}
+{% set agent_description = 'Answer questions about your authenticated profile and update supported account preferences.' %}
+{% set agent_placeholder = 'Ask about your profile or update your name, shop or language…' %}
+{% include 'agent_panel.html' %}
+
+<div class="columns">
+  <article class="profile">
+    <small>YOUR ACCOUNT</small>
+    <h3>Personal details</h3>
+    <div class="details">
+      <div><p>FULL NAME</p><b>{{user.name}}</b></div>
+      <div><p>SHOP NAME</p><b>{{user.shop}}</b></div>
+      <div><p>EMAIL</p><b>{{user.email}}</b></div>
+      <div><p>MEMBER SINCE</p><b>{{user.created[:10]}}</b></div>
+      <div><p>LANGUAGE PREFERENCE</p><b>{{user.language|upper}}</b></div>
+      <div><p>ACCOUNT ROLE</p><b>{{user.role|capitalize}}</b></div>
+    </div>
+  </article>
+  <article>
+    <h3>Update preferences</h3>
+    <form method="post" class="stackform">
+      <label>Name</label>
+      <input name="name" value="{{user.name}}" placeholder="Your full name">
+      <label>Shop name</label>
+      <input name="shop" value="{{user.shop}}" placeholder="Your shop name">
+      <label>Language preference</label>
+      <select name="language">
+        <option value="hi" {% if user.language=='hi' %}selected{% endif %}>Hindi / Hinglish</option>
+        <option value="en" {% if user.language=='en' %}selected{% endif %}>English</option>
+      </select>
+      <button class="btn">Save changes</button>
+    </form>
+  </article>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/agent-panel.js') }}"></script>
+{% endblock %}

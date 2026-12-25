@@ -1,0 +1,58 @@
+<section class="agent-panel"
+         data-agent-panel
+         data-agent="{{ agent_key }}"
+         data-endpoint="{{ url_for('api_agent_chat', agent_name=agent_key) }}"
+         aria-labelledby="agent-title-{{ agent_key }}">
+  <div class="agent-panel-head">
+    <span class="agent-mark" aria-hidden="true">✦</span>
+    <div>
+      <small>DEDICATED SECTION AGENT</small>
+      <h3 id="agent-title-{{ agent_key }}">{{ agent_title }}</h3>
+      <p>{{ agent_description }}</p>
+    </div>
+    <span class="agent-model">Shared Llama 3.3 70B</span>
+  </div>
+
+  <div class="agent-messages" data-agent-messages
+       aria-label="{{ agent_title }} conversation" aria-live="polite">
+    {% for entry in agent_history %}
+    <div class="agent-message user">
+      <small>You</small>
+      <p>{{ entry.question }}</p>
+    </div>
+    <div class="agent-message response">
+      {% if entry.tool_used %}
+      <span class="toolpill">{{ entry.tool_used.replace('_', ' ') }}</span>
+      {% endif %}
+      <small>{{ agent_title }}</small>
+      <p>{{ entry.answer }}</p>
+    </div>
+    {% else %}
+    <p class="agent-empty">Your messages to this section agent will appear here.</p>
+    {% endfor %}
+  </div>
+
+  <p class="agent-status" data-agent-status role="status" aria-live="polite" hidden>
+    <span class="agent-spinner" aria-hidden="true"></span>
+    <span data-agent-status-text>Agent is responding…</span>
+  </p>
+  <p class="agent-error" data-agent-error role="alert" hidden></p>
+
+  <div class="agent-confirm-actions" data-agent-confirm-actions
+       role="group" aria-label="Confirm or cancel this operation" hidden>
+    <span>Confirm this record?</span>
+    <button class="btn" type="button" data-agent-confirm>Confirm</button>
+    <button class="agent-cancel" type="button" data-agent-cancel>Cancel</button>
+  </div>
+
+  <form class="agent-composer" data-agent-form>
+    <label class="sr-only" for="agent-input-{{ agent_key }}">Message {{ agent_title }}</label>
+    <button class="agent-mic" type="button" data-agent-mic
+            aria-label="Voice input for {{ agent_title }}" aria-pressed="false">🎙</button>
+    <textarea id="agent-input-{{ agent_key }}" data-agent-input rows="2"
+              maxlength="5000" required
+              placeholder="{{ agent_placeholder }}"></textarea>
+    <button class="btn" type="submit" data-agent-send>Send</button>
+  </form>
+  <footer class="agent-panel-foot">Responses and records are scoped to your account.</footer>
+</section>

@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block heading %}Business overview{% endblock %}
+{% block body %}
+<div class="hero">
+  <label>✦ YOUR DAILY BUSINESS COMPANION</label>
+  <h1>Namaste, {{current_user.name.split()[0]}} 👋</h1>
+  <p>Keep an eye on your shop and take your next step with confidence.</p>
+  <a class="whitebtn" href="/assistant">Talk to your AI Saathi　→</a>
+</div>
+
+{% set agent_key = 'overview' %}
+{% set agent_title = 'Overview Agent' %}
+{% set agent_description = 'Read-only business summary and insights from verified sales, stock and udhaar data.' %}
+{% set agent_placeholder = 'Ask for a business summary, sales overview or an insight…' %}
+{% include 'agent_panel.html' %}
+
+<h3>Business at a glance</h3>
+<div class="stats">
+  <article>
+    <small>TODAY'S SALES</small>
+    <strong>₹{{"%.2f"|format(today_total)}}</strong>
+    <p>Sales recorded today</p>
+  </article>
+  <article>
+    <small>THIS MONTH'S SALES</small>
+    <strong>₹{{"%.2f"|format(sales_total)}}</strong>
+    <p>Based on sales you entered</p>
+  </article>
+  <article>
+    <small>INVENTORY PRODUCTS</small>
+    <strong>{{stock_count}}</strong>
+    <p>{{total_items}} units total in stock</p>
+  </article>
+  <article>
+    <small>AI CONVERSATIONS</small>
+    <strong>{{chat_count}}</strong>
+    <p>Questions explored with Saathi</p>
+  </article>
+</div>
+
+{% if udhaar_outstanding > 0 %}
+<div class="udhaar-dash-alert">
+  🤝 <b>Udhaar Outstanding:</b>
+  ₹{{"%.2f"|format(udhaar_outstanding)}} pending from {{udhaar_customers}} customer{{'' if udhaar_customers == 1 else 's'}}
+  &nbsp;—&nbsp;<a href="/udhaar" class="textlink">Manage Udhaar →</a>
+</div>
+{% endif %}
+
+<div class="columns">
+  <article>
+    <h3>Quick actions</h3>
+    <div class="actions">
+      <a href="/assistant"><b>✦ Ask AI Saathi</b><p>Sales, inventory, pricing and guidance.</p></a>
+      <a href="/inventory"><b>▤ Manage stock</b><p>Add items and watch low stock.</p></a>
+      <a href="/sales"><b>₹ Sales ledger</b><p>View and record your sales.</p></a>
+      <a href="/udhaar"><b>🤝 Udhaar</b><p>Manage customer credit and payments.</p></a>
+    </div>
+  </article>
+  <article>
+    <h3>Low stock watch ⚠️</h3>
+    {% for x in low_stock %}
+    <p class="recent">{{x.item}} <b class="warn">{{x.quantity}} left</b></p>
+    {% else %}
+    <p class="muted">No low-stock items. Add products in Inventory to track them.</p>
+    {% endfor %}
+    {% if low_stock %}
+    <a class="textlink" href="/inventory">Manage inventory →</a>
+    {% endif %}
+  </article>
+</div>
+
+<article class="recentbox">
+  <h3>Recent AI conversations</h3>
+  {% for x in recent %}
+  <p class="recent">
+    {{x.question[:85]}}
+    {% if x.tool_used and x.tool_used != 'knowledge_query' %}
+    <span class="toolbadge">🔧 {{x.tool_used.replace('_',' ')}}</span>
+    {% endif %}
+    <small>{{x.created[:16].replace('T',' ')}}</small>
+  </p>
+  {% else %}
+  <p class="muted">Your first business question is just one click away.</p>
+  {% endfor %}
+  <a class="textlink" href="/assistant">Open AI Saathi →</a>
+</article>
+
+<div class="safety">
+  🛡️ <b>Payment safety:</b> Never share your UPI PIN, OTP, CVV or banking password. Receiving money never requires entering your UPI PIN.
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/agent-panel.js') }}"></script>
+{% endblock %}

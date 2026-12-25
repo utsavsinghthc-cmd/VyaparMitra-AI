@@ -1,0 +1,6 @@
+DIGITAL ONBOARDING CHECKLIST FOR A STREET VENDOR
+A vendor starting digital onboarding can prepare a business name, product or service list, operating area, opening hours, a contact number intended for customers, and clear photos of products or the stall. Keep personal and business contact details separate when practical. Ask the relevant bank or payment provider about the official process for a merchant UPI QR code and any applicable charges.
+
+For online listings, choose the correct business category and service area. A mobile vendor should describe the areas or markets served instead of inventing a fixed storefront. Keep prices, hours, and availability accurate. Use simple Hindi or the local language in product descriptions and customer messages. Do not upload identity documents to unknown websites.
+
+A safe onboarding flow explains why each data item is needed, collects only necessary information, asks for consent before public display, and allows the vendor to correct or remove business details. Never request a UPI PIN or OTP as part of business profile setup.
