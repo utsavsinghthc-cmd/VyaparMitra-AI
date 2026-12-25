@@ -1,0 +1,6 @@
+UPI DIGITAL PAYMENT SAFETY
+A UPI PIN is used to authorize sending money from your bank account. You do not enter a UPI PIN to receive money. Never share your UPI PIN, OTP, CVV, debit card PIN, password, or screen-sharing access with anyone. Do not scan an unknown QR code or approve a collect request unless you understand who is requesting money and why.
+
+Before accepting a digital payment as complete, check the transaction status in your own trusted UPI app or bank account. A screenshot or SMS shown by a customer is not proof of payment. If money is missing or a transaction looks suspicious, contact your bank or payment app through its official app or website. In India, report cyber financial fraud promptly through the national cybercrime helpline 1930 or the official cybercrime reporting portal. Do not use phone numbers supplied by strangers.
+
+For a shop QR code, obtain it from your bank or a trusted UPI app. Display it where customers can scan it, but cover or remove personal information not needed for payment. A QR code does not itself prove that a payment has arrived.
