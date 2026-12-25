@@ -1,0 +1,105 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1, viewport-fit=cover"><title>VyaparMitra AI</title><link rel=manifest href="/manifest.webmanifest"><link rel=apple-touch-icon href="/icon.png"><meta name=theme-color content="#103e33">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6f4;color:#153930;font:16px/1.5 system-ui;--paper:white;--line:#dde5e0;--muted:#586d67;--green:#11664d;--tint:#e8f2ed}body.dark{background:#10241f;color:#ecf7f2;--paper:#19362e;--line:#375048;--muted:#bbcec6;--tint:#25493e;--green:#28775b}
+h1,h2,h3,p{margin:0 0 .65rem}h1{letter-spacing:-.045em;font-size:clamp(1.85rem,4vw,2.6rem);line-height:1.15}h2{font-size:1.2rem}small,p,label{color:var(--muted)}small{font-size:.87rem}button,input,select{font:inherit;color:inherit;border:1px solid var(--line);background:var(--paper);padding:10px 14px;border-radius:11px;min-height:44px}button{font-weight:600;cursor:pointer;transition:.15s}button:hover{filter:brightness(.93);transform:translateY(-1px)}button:disabled{opacity:.65}input,select{width:100%;margin:5px 0 12px}input[type=checkbox]{width:auto;min-height:0}label{font-size:.9rem;font-weight:550}.go{background:var(--green);color:white;border-color:transparent}.row,header,.logo{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{justify-content:space-between;margin-bottom:24px}.logo{font-size:1.22rem;font-weight:750;letter-spacing:-.035em}.logo img{width:42px;border-radius:13px}.card{background:var(--paper);border:1px solid var(--line);border-radius:19px;padding:clamp(16px,2.5vw,28px);min-width:0;box-shadow:0 4px 14px #1c433505;margin-bottom:16px}
+.auth{display:grid;grid-template-columns:1.1fr 1fr;max-width:1040px;margin:6vh auto;padding:22px;align-items:stretch}.art,aside,.hero{color:white;background:#103e33}.art{border-radius:26px 0 0 26px;padding:9%;display:flex;flex-direction:column;justify-content:space-between;gap:40px}.art h1{font-size:clamp(2rem,4vw,3.4rem);letter-spacing:-.06em}.art p,.art small,aside small,.hero small{color:#c4dfd2}em{color:#d7f697;font-style:normal}.auth .card{padding:9%;margin:0;border-radius:0 26px 26px 0}.auth button{width:100%;margin-top:10px}
+aside{width:244px;position:fixed;inset:0 auto 0 0;padding:30px 18px;display:flex;flex-direction:column;gap:30px}nav{display:grid;gap:6px}nav button{background:none;border:none;text-align:left;color:#daeee5;font-weight:500}nav svg{vertical-align:middle;margin-right:13px}nav button.active,.accent{background:#daf6a1;color:#153930}aside small{margin-top:auto}main{margin-left:244px;padding:3.5%;max-width:1450px}section{animation:enter .22s ease-out}@keyframes enter{from{opacity:.4;transform:translateY(4px)}}.grid,.metrics{display:grid;gap:16px;grid-template-columns:1fr 1.5fr;align-items:start}.metrics{grid-template-columns:repeat(3,minmax(0,1fr))}.metrics b{display:block;font-size:clamp(1.45rem,2.6vw,2.1rem);letter-spacing:-.04em;overflow-wrap:anywhere}.hero{background:linear-gradient(118deg,#103e33,#17634b)}.entry{border-bottom:1px solid var(--line);padding:14px 0;overflow-wrap:anywhere;justify-content:space-between}.entry:last-child{border:0}.entry div{flex:1;min-width:100px}.entry small{display:block}.bars{display:flex;height:185px;gap:10px;margin:24px 0 6px;align-items:end}.bar{flex:1;min-width:0;text-align:center;font-size:.8rem}.bar i{display:block;background:#46a983;border-radius:7px 7px 2px 2px;margin:6px auto;max-width:52px}.bar:last-child i{background:#a4d55d}.chip,.bubble{background:var(--tint);border:none;border-radius:16px;padding:12px 16px}.bubble{max-width:85%;white-space:pre-wrap;margin:12px 0;overflow-wrap:anywhere}.mine{margin-left:auto;background:var(--green);color:white}.chat{max-height:49vh;overflow:auto}.compose input{flex:1;min-width:130px;margin:0}#note:not(:empty){position:fixed;bottom:100px;left:50%;transform:translateX(-50%);z-index:4;background:#182d28;color:white;border-radius:14px;padding:14px;width:min(92%,440px);text-align:center}
+@media(max-width:900px){aside{inset:auto 0 0;width:100%;padding:6px 3px calc(6px + env(safe-area-inset-bottom));z-index:3}aside .logo,aside small{display:none}nav{grid-template-columns:repeat(6,1fr);gap:2px}nav button{font-size:.75rem;text-align:center;padding:7px 0}nav svg{display:block;margin:0 auto 3px}main{margin:0;padding:22px 4% 110px}.grid{display:block}.auth{margin:0;display:block;padding:14px}.art{border-radius:22px 22px 0 0;padding:22px;gap:12px}.art svg,.art p{display:none}.auth .card{border-radius:0 0 22px 22px;padding:24px}.art h1{font-size:1.8rem}.metrics{gap:8px}.metrics .card{padding:12px}.metrics b{font-size:1.2rem}header{margin-bottom:14px}}
+@media(max-width:540px){.metrics{grid-template-columns:1fr 1fr}.metrics .hero{grid-column:span 2}.metrics .card{margin-bottom:4px}.metrics{margin-bottom:14px}.metrics .hero b{font-size:2rem}.row{gap:7px}button{padding:9px 11px}header h1{font-size:1.65rem}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+<body><div id="root"><div class=card>Opening VyaparMitra AI…</div></div><div role=status id=note></div>
+<script>
+const root=document.querySelector('#root'),note=document.querySelector('#note')
+let d,page=0,edit='',timer,busy=false
+const sections=['Overview','AI Saathi','Inventory','Sales Ledger','Udhaar','Profile'],paths=['M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z','M10 4l2.5 6L19 13l-6.5 2.5L10 22l-2.5-6.5L1 13l6.5-3zM19 1v7M16 4h6','M2 7l10-5 10 5v10l-10 5-10-5zM2 7l10 5 10-5M12 12v10','M3 20h18M5 17v-6m7 6V5m7 12V8','M3 5h17v15H3zM3 5l14-3v3M21 10h-7v5h7z','M3 21a9 9 0 0118 0M12 3a4 4 0 100 8 4 4 0 000-8']
+const brand='<div class=logo><img src=/icon.png alt="">VyaparMitra AI</div>',credit='Designed &amp; Developed by Utsav Singh'
+const esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+const money=n=>(n/100).toLocaleString('en-IN',{style:'currency',currency:'INR',minimumFractionDigits:0})
+const sum=a=>a.reduce((n,x)=>n+x.amount,0)
+const btn=(t,fn,c='')=>`<button type=button class="${c}" onclick="${fn}">${t}</button>`
+const field=(t,n,type='text',v='',attrs='required')=>`<label>${t}<input name="${n}" type="${type}" value="${esc(v)}" ${attrs}></label>`
+const form=(action,fields,title)=>`<form data-action="${action}">${fields}<button class=go>${title}</button></form>`
+const amount=()=>field('Amount (₹)','amount','number','','required min=".01" step=".01"')
+function toast(t){note.textContent=t;clearTimeout(timer);timer=setTimeout(()=>note.textContent='',4800)}
+async function api(action,body={}){
+ if(busy)return
+ busy=true
+ const buttons=[...document.querySelectorAll('button')];buttons.forEach(b=>b.disabled=true)
+ try{
+ const r=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,action,rev:d?.rev}),signal:AbortSignal.timeout(30000)})
+ const x=await r.json()
+ if(r.status===401||action==='logout'){d=null;page=0;auth(action!=='logout'&&location.pathname==='/register');return}
+ if(x.error){toast(x.error);return}
+ if(x.ok){history.replaceState({},'','/dashboard');busy=false;return api('read')}
+ d=x;edit='';render()
+ if(action!=='read'&&action!=='ask')toast('Saved')
+ }catch{if(!d)root.innerHTML='<div class=card>Connection interrupted. '+btn('Retry','location.reload()')+'</div>';toast('Check connection and refresh before retrying.')}
+ finally{busy=false;buttons.forEach(b=>b.disabled=false)}
+}
+function auth(reg){
+ root.innerHTML=`<div class=auth><div class=art>${brand}<div><h1>Your shop.<br><em>All in one place.</em></h1><p>Track every sale, see what’s running low and follow up on udhaar.</p>
+ <svg viewBox="0 0 360 165" width="100%" aria-hidden=true><path fill="#e0efd7" d="M60 52h240v105H60z"/><path fill="#207053" d="M81 81h104v57H81zM211 81h67v76h-67z"/><path fill="#ffc17a" d="M94 111h38v27H94zm41-12h39v39h-39z"/><path stroke="#123f32" stroke-width="4" d="M34 158h292M249 104v20"/>${Array.from({length:8},(_,i)=>`<path fill="${i%2?'#52ae88':'#d7f697'}" d="M${64+i*29} 15h29L${78+i*34} 54a17 17 0 01-34 0z"/>`).join('')}</svg></div><small>${credit}</small></div>
+ <div class=card><h1>${reg?'Open your shop':'Welcome back'}</h1><p>${reg?'Create your online workspace.':'Sign in to your online workspace.'}</p>
+ ${form(reg?'register':'login',(reg?field('Full name','name')+field('Business name','shop'):'')+field('Email','email','email')+field('Password · 8+ characters','password','password','','required minlength=8')+(reg?field('Confirm password','confirm','password'):'<label><input type=checkbox name=remember> Remember me</label>'),reg?'Create account':'Sign in')}
+ ${btn(reg?'I already have an account':'Create account','auth('+!reg+')')}</div></div>`
+}
+function go(i){page=i;edit='';render();scrollTo(0,0)}
+function render(){
+ const low=d.stock.filter(p=>p.qty<=5),today=d.sales.filter(x=>x.date===d.today),balances=new Map()
+ d.credit.forEach(x=>balances.set(x.name,(balances.get(x.name)||0)+x.amount))
+ const metric=(t,v,h='')=>`<div class="card ${h}"><small>${t}</small><b>${esc(v)}</b></div>`
+ const entry=(n,t,val,extra='')=>`<div class="row entry"><div><strong>${esc(n)}</strong><small>${esc(t)}</small></div><b>${esc(val)}</b>${extra}</div>`
+ const card=(t,v)=>`<div class=card><h2>${t}</h2>${v||'<p>Nothing recorded yet.</p>'}</div>`
+ const sales=a=>a.map(x=>entry(x.name,x.date+' · '+x.qty+' units',money(x.amount))).join('')
+ const options=d.stock.map(p=>`<option value="${p.id}">${esc(p.name)} · ${p.qty} left · ${money(p.price)}</option>`).join('')
+ const filter='<input type=search placeholder="Search records" aria-label="Search records" oninput="searchRows(this)">'
+ let v=''
+ if(page===0){
+ const days=Array.from({length:7},(_,i)=>new Date(Date.parse(d.today)-(6-i)*86400000).toISOString().slice(0,10))
+ const totals=days.map(day=>sum(d.sales.filter(x=>x.date===day)))
+ v=`<div class=metrics>${metric("Today’s sales",money(sum(today)),'hero')+metric("Outstanding",money(sum(d.credit)))+metric("Low stock",low.length)}</div>
+ <div class="row" style="margin-bottom:18px">${btn('+ Record sale','go(3)','go')+btn('Add stock','go(2)')+btn('Ask Saathi','go(1)')}</div>
+ <div class=grid>${card('Restock soon',low.map(x=>entry(x.name,'Threshold · 5',x.qty+' left')).join('')||'<p>No low-stock items.</p>')+card('Last 7 days · '+money(totals.reduce((a,b)=>a+b,0)),'<div class=bars>'+days.map((day,i)=>`<div class=bar title="${money(totals[i])}"><i style="height:${3+135*totals[i]/Math.max(1,...totals)}px"></i>${day.slice(-2)}</div>`).join('')+'</div>')}</div>${card('Recent sales',sales(d.sales.slice(0,5)))}`
+ }else if(page===1){
+ v=card('Ask about your business','<p>Ask about your records in English or Hinglish, or search the shop guides. Avoid sharing personal details.</p><div class=row>'+['Aaj kitni sale hui?','Low stock','Total udhaar','Pricing tips'].map(q=>btn(q,"ask('"+q+"')",'chip')).join('')+'</div><div class=chat>'+d.chat.map(([q,a])=>'<div class="bubble mine">'+esc(q)+'</div><div class=bubble>'+esc(a)+'</div>').join('')+'</div><form class="row compose" data-action=ask><input required name=q maxlength=800 placeholder="Ask Saathi…" aria-label=Question>'+((window.SpeechRecognition||window.webkitSpeechRecognition)?btn('Mic','listen()'):'')+'<button class=go>Send</button></form>')
+ }else if(page===2){
+ const p=d.stock.find(x=>x.id===edit)
+ v='<div class=grid>'+card(p?'Edit item':'New item',form('stock',field('Product','name','text',p?.name)+field('Quantity','qty','number',p?.qty,'min=0 required')+field('Price (₹)','amount','number',p?p.price/100:'','step=.01 min=.01 required')+field('Unit cost (₹) · optional','cost','number',p?.cost!=null?p.cost/100:'','step=.01 min=0'),p?'Save changes':'Add item')+(p?btn('Cancel','go(2)'):''))+card('Stock · '+money(d.stock.reduce((a,p)=>a+p.price*p.qty,0)),filter+d.stock.map(p=>entry(p.name,p.qty+' in stock',money(p.price),btn('Edit',"edit='"+p.id+"';render();scrollTo(0,0)")+btn('Delete',"removeItem('"+p.id+"')"))).join(''))+'</div>'
+ }else if(page===3){
+ const month=d.sales.filter(x=>x.date.startsWith(d.today.slice(0,7))),known=month.filter(x=>x.cost!=null)
+ v='<div class=grid>'+card('Record a sale',form('sale','<label>Product<select name=id onchange="toggleSale(this)"><option value="">Manual entry</option>'+options+'</select></label><div id=inputs>'+field('Description','name')+amount()+'</div>','Save sale'))+card('This month · '+money(sum(month)),'<p>Gross profit on '+known.length+' costed sales · '+money(known.reduce((a,x)=>a+x.amount-x.cost,0))+'</p>'+btn('Export CSV','csv()')+filter+sales(d.sales))+'</div>'
+ }else if(page===4){
+ v='<div class=grid>'+card('New entry',form('credit','<label>Type<select name=kind><option value=credit>Give credit</option><option value=paid>Record repayment</option></select></label>'+field('Customer','name','text','','required list=names')+'<datalist id=names>'+[...balances.keys()].map(n=>'<option>'+esc(n)+'</option>').join('')+'</datalist>'+amount(),'Save entry'))+card('Pending · '+money(sum(d.credit)),filter+[...balances].map(([n,b],i)=>entry(n,b?'Due':'Paid',money(b),b?btn('Reminder','remind('+i+')'):'')).join(''))+'</div>'+card('Credit history',d.credit.map(x=>entry(x.name,x.date,money(x.amount))).join(''))
+ window.remind=i=>{const [n,b]=[...balances][i];prompt('Copy reminder', 'Namaste '+n+', '+d.shop+' par '+money(b)+' baaki hai. Kripya payment kar dein. Dhanyavaad!')}
+ }else v=card(esc(d.email),form('profile',field('Name','name','text',d.name)+field('Shop','shop','text',d.shop)+'<label>Voice language<select name=lang>'+['Hinglish','Hindi','English'].map(l=>'<option '+(l===d.lang?'selected':'')+'>'+l+'</option>').join('')+'</select></label>','Save profile'))+card('VyaparMitra AI','<p>'+credit+'</p>'+btn('Sign out',"api('logout')"))
+ root.innerHTML=`<aside>${brand}<nav>${sections.map((t,i)=>btn('<svg width=21 height=21 viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width=1.7><path d="'+paths[i]+'"/></svg>'+(innerWidth<=900?['Home','Saathi','Stock','Sales','Udhaar','Profile'][i]:t),'go('+i+')',page===i?'active':'')).join('')}</nav><small>${credit}</small></aside><main><header><div><small>${esc(d.shop)} · ${d.today}</small><h1>${sections[page]}</h1></div><div class=row>${btn('↻','api(\'read\')')+btn('◐','theme()')}</div></header><section>${v}</section></main>`
+ const chat=document.querySelector('.chat');if(chat)chat.scrollTop=chat.scrollHeight
+}
+function toggleSale(el){document.querySelector('#inputs').innerHTML=el.value?field('Quantity','qty','number',1,'required min=1'):field('Description','name')+amount()}
+function searchRows(el){el.parentNode.querySelectorAll('.entry').forEach(row=>row.style.display=row.textContent.toLowerCase().includes(el.value.toLowerCase())?'':'none')}
+function removeItem(id){if(confirm('Delete this stock item?'))api('remove',{id})}
+function ask(q){
+ let a
+ if(/sale|बिक्री/i.test(q))a='Today · '+money(sum(d.sales.filter(x=>x.date===d.today)))
+ else if(/low stock|kam stock/i.test(q))a=d.stock.filter(p=>p.qty<=5).map(p=>p.name+' · '+p.qty).join(', ')||'No low stock'
+ else if(/total udhaar/i.test(q))a='Pending · '+money(sum(d.credit))
+ if(a){d.chat.push([q,a]);render()}else api('ask',{q})
+}
+function listen(){const mic=new (window.SpeechRecognition||window.webkitSpeechRecognition)();mic.lang=d.lang==='English'?'en-IN':'hi-IN';mic.onresult=e=>document.querySelector('[name=q]').value=e.results[0][0].transcript;mic.onerror=()=>toast('Voice unavailable. Type instead.');mic.start()}
+function csv(){const rows=d.sales.map(x=>[x.date,'"'+(/^\s*[=+@-]/.test(x.name)?"'":"")+x.name.replaceAll('"','""')+'"',x.qty,x.amount/100].join(','));const a=document.createElement('a');a.download='sales.csv';a.href=URL.createObjectURL(new Blob(['\ufeffDate,Item,Units,INR\r\n'+rows.join('\r\n')],{type:'text/csv'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
+function theme(){localStorage.vmDark=document.body.classList.toggle('dark')?'1':''}
+document.body.classList.toggle('dark',!!localStorage.vmDark)
+document.onsubmit=e=>{
+ e.preventDefault()
+ const b=Object.fromEntries(new FormData(e.target)),action=b.kind||e.target.dataset.action
+ if(action==='ask')return ask(b.q)
+ if(action==='stock')b.id=edit
+ if(b.qty)b.qty=Number(b.qty)
+ for(const k of ['amount','cost'])if(k in b)b[k]=b[k]?Math.round(Number(b[k])*100):null
+ if(['paid','credit','sale'].includes(action)&&!confirm('Save this transaction?'))return
+ api(action,b)
+}
+if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{})
+api('read')
+</script></html>

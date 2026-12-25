@@ -1,0 +1,1 @@
+Worker edition. Bind D1 as DB and apply drizzle/0000_store.sql once before serving. Create .openai/hosting.json with your project_id and d1 set to DB. Run bash scripts/build.sh then node test.mjs using Node 24 and Python 3. Deploy dist/server/index.js. No vendor data or credentials are included.
