@@ -15,3 +15,10 @@ instance/
 *.log
 static/uploads/*
 !static/uploads/.gitkeep
+
+cloud/dist/
+cloud/.openai/
+*.p12
+*.jks
+native/win/
+native/*.exe

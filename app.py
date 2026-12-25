@@ -16,13 +16,6 @@ from services.watsonx import ask_watsonx, WatsonxError
 from services.rag import load_chunks
 from services.guardrails import check_rate_limit, validate_input, filter_output
 from services.orchestrator import AgentOrchestrator
-from services.otp import (
-    OTPConfigurationError,
-    OTPDeliveryError,
-    send_registration_otp,
-    validate_otp_configuration,
-)
-
 ROOT    = Path(__file__).resolve().parent
 load_dotenv(ROOT / ".env")
 ORCHESTRATOR = AgentOrchestrator()
@@ -161,22 +154,6 @@ def init_db():
           created  TEXT NOT NULL,
           FOREIGN KEY(user_id) REFERENCES users(id));
 
-        CREATE TABLE IF NOT EXISTS pending_registrations(
-          email TEXT PRIMARY KEY,
-          name TEXT NOT NULL,
-          shop TEXT NOT NULL,
-          password_hash TEXT NOT NULL,
-          otp_salt TEXT NOT NULL,
-          otp_hash TEXT NOT NULL,
-          expires_at INTEGER NOT NULL,
-          resend_after INTEGER NOT NULL,
-          attempts INTEGER NOT NULL DEFAULT 0);
-
-        CREATE TABLE IF NOT EXISTS otp_request_limits(
-          client_key TEXT PRIMARY KEY,
-          window_started INTEGER NOT NULL,
-          request_count INTEGER NOT NULL);
-
         CREATE TABLE IF NOT EXISTS login_attempt_limits(
           client_key TEXT PRIMARY KEY,
           window_started INTEGER NOT NULL,
@@ -303,13 +280,6 @@ def init_db():
         )
         now = int(time.time())
         c.execute(
-            "DELETE FROM pending_registrations WHERE expires_at<=?", (now,)
-        )
-        c.execute(
-            "DELETE FROM otp_request_limits WHERE window_started<?",
-            (now - 86400,),
-        )
-        c.execute(
             "DELETE FROM login_attempt_limits WHERE window_started<?",
             (now - 86400,),
         )
@@ -331,38 +301,6 @@ def get_agent_chat_history(uid: int, agent_name: str, limit: int = 20) -> list:
     return [dict(row) for row in reversed(rows)]
 
 
-def get_otp_policy() -> dict:
-    policy = {
-        "ttl": ("OTP_TTL_SECONDS", 300, 60, 900),
-        "cooldown": ("OTP_RESEND_COOLDOWN_SECONDS", 60, 10, 3600),
-        "attempts": ("OTP_MAX_ATTEMPTS", 5, 1, 10),
-        "ip_limit": ("OTP_IP_MAX_REQUESTS", 5, 1, 50),
-        "ip_window": ("OTP_IP_WINDOW_SECONDS", 3600, 60, 86400),
-    }
-    values = {}
-    for key, (env_name, default, minimum, maximum) in policy.items():
-        try:
-            value = int(os.getenv(env_name, str(default)))
-        except ValueError as exc:
-            raise OTPConfigurationError(
-                f"{env_name} must be a whole number."
-            ) from exc
-        if not minimum <= value <= maximum:
-            raise OTPConfigurationError(
-                f"{env_name} must be between {minimum} and {maximum}."
-            )
-        values[key] = value
-    return values
-
-
-def _otp_digest(salt: str, code: str) -> str:
-    secret = app.secret_key
-    key = secret if isinstance(secret, bytes) else str(secret).encode("utf-8")
-    return hmac.new(
-        key, f"{salt}:{code}".encode("utf-8"), hashlib.sha256,
-    ).hexdigest()
-
-
 def _request_limit_client_key(namespace: str, remote_addr: str) -> str:
     secret = app.secret_key
     key = secret if isinstance(secret, bytes) else str(secret).encode("utf-8")
@@ -372,42 +310,9 @@ def _request_limit_client_key(namespace: str, remote_addr: str) -> str:
     ).hexdigest()
 
 
-def consume_otp_request(remote_addr: str) -> tuple[bool, int]:
-    policy = get_otp_policy()
+def consume_login_attempt(remote_addr: str, namespace="login") -> tuple[bool, int]:
     now = int(time.time())
-    client_key = _request_limit_client_key("otp", remote_addr)
-    with get_db() as c:
-        c.execute("BEGIN IMMEDIATE")
-        c.execute(
-            "DELETE FROM pending_registrations WHERE expires_at<=?", (now,)
-        )
-        row = c.execute(
-            "SELECT window_started,request_count FROM otp_request_limits "
-            "WHERE client_key=?",
-            (client_key,),
-        ).fetchone()
-        if not row or now - row["window_started"] >= policy["ip_window"]:
-            c.execute(
-                "INSERT INTO otp_request_limits(client_key,window_started,request_count) "
-                "VALUES(?,?,1) ON CONFLICT(client_key) DO UPDATE SET "
-                "window_started=excluded.window_started,request_count=1",
-                (client_key, now),
-            )
-            return True, 0
-        if row["request_count"] >= policy["ip_limit"]:
-            wait = max(1, policy["ip_window"] - (now - row["window_started"]))
-            return False, wait
-        c.execute(
-            "UPDATE otp_request_limits SET request_count=request_count+1 "
-            "WHERE client_key=?",
-            (client_key,),
-        )
-    return True, 0
-
-
-def consume_login_attempt(remote_addr: str) -> tuple[bool, int]:
-    now = int(time.time())
-    client_key = _request_limit_client_key("login", remote_addr)
+    client_key = _request_limit_client_key(namespace, remote_addr)
     with get_db() as c:
         c.execute("BEGIN IMMEDIATE")
         row = c.execute(
@@ -498,9 +403,7 @@ def index():
 
 @app.route("/register", methods=["GET", "POST"])
 def register():
-    if request.method == "GET" and session.get("pending_registration_email"):
-        return redirect(url_for("verify_registration"))
-
+    session.pop("pending_registration_email", None)
     if request.method == "POST":
         name     = request.form.get("name", "").strip()
         shop     = request.form.get("shop", "").strip() or (name + "'s Shop")
@@ -513,297 +416,26 @@ def register():
                 "Valid name, shop, email aur 8–256 character password zaroori hai.",
                 "error",
             )
+        elif password != request.form.get("confirm_password"):
+            flash("Passwords must match.", "error")
         else:
-            try:
-                validate_otp_configuration(app.secret_key)
-                policy = get_otp_policy()
-            except OTPConfigurationError as exc:
-                flash(str(exc), "error")
-                return render_template("register.html")
-
-            try:
-                allowed, wait = consume_otp_request(request.remote_addr or "")
-            except OTPConfigurationError as exc:
-                flash(str(exc), "error")
-                return render_template("register.html")
+            allowed, wait = consume_login_attempt(request.remote_addr or "", "register")
             if not allowed:
-                flash(
-                    f"Too many verification requests. Please try again in {wait} seconds.",
-                    "error",
-                )
-                return render_template("register.html")
-
-            now = int(time.time())
-            otp = f"{secrets.randbelow(1_000_000):06d}"
-            salt = secrets.token_hex(16)
-            otp_hash = _otp_digest(salt, otp)
-            password_hash = generate_password_hash(password)
-            reservation = "ready"
+                return render_template("register.html"), 429, {"Retry-After": str(wait)}
             try:
+                hashed = generate_password_hash(password)
                 with get_db() as c:
-                    c.execute("BEGIN IMMEDIATE")
-                    existing_user = c.execute(
-                        "SELECT 1 FROM users WHERE email=?", (email,)
-                    ).fetchone()
-                    pending = c.execute(
-                        "SELECT expires_at,resend_after FROM pending_registrations "
-                        "WHERE email=?",
-                        (email,),
-                    ).fetchone()
-                    if existing_user:
-                        reservation = "unavailable"
-                    elif (pending and pending["expires_at"] > now
-                          and pending["resend_after"] > now):
-                        reservation = "cooldown"
-                    else:
-                        c.execute(
-                            "INSERT INTO pending_registrations(email,name,shop,password_hash,"
-                            "otp_salt,otp_hash,expires_at,resend_after,attempts) "
-                            "VALUES(?,?,?,?,?,?,?,?,0) ON CONFLICT(email) DO UPDATE SET "
-                            "name=excluded.name,shop=excluded.shop,"
-                            "password_hash=excluded.password_hash,otp_salt=excluded.otp_salt,"
-                            "otp_hash=excluded.otp_hash,expires_at=excluded.expires_at,"
-                            "resend_after=excluded.resend_after,attempts=0",
-                            (email, name, shop, password_hash, salt, otp_hash,
-                             now + policy["ttl"], now + policy["cooldown"]),
-                        )
-            except sqlite3.Error:
-                logger.exception("Could not prepare pending registration.")
-                flash(
-                    "Verification setup failed. Please retry; no account was created.",
-                    "error",
-                )
-                return render_template("register.html")
-
-            if reservation in {"unavailable", "cooldown"}:
-                session["pending_registration_email"] = email
-                flash(
-                    "Check your inbox if a code was sent. If no code arrives, "
-                    "sign in or restart registration.",
-                    "info",
-                )
-                return redirect(url_for("verify_registration"))
-
-            try:
-                send_registration_otp(email, otp, policy["ttl"])
-            except OTPConfigurationError as exc:
-                with get_db() as c:
-                    c.execute(
-                        "DELETE FROM pending_registrations WHERE email=? AND otp_hash=?",
-                        (email, otp_hash),
-                    )
-                flash(str(exc), "error")
-                return render_template("register.html")
-            except OTPDeliveryError:
-                logger.warning("Registration OTP email delivery failed.")
-                with get_db() as c:
-                    c.execute(
-                        "DELETE FROM pending_registrations WHERE email=? AND otp_hash=?",
-                        (email, otp_hash),
-                    )
-                flash(
-                    "Verification email delivery failed. Check SMTP configuration; "
-                    "no account was created.",
-                    "error",
-                )
-                return render_template("register.html")
-
-            session["pending_registration_email"] = email
-            flash(
-                "Check your inbox if a code was sent. If no code arrives, "
-                "sign in or restart registration.",
-                "info",
-            )
-            return redirect(url_for("verify_registration"))
+                    uid = c.execute(
+                        "INSERT INTO users(name,shop,email,password,created) VALUES(?,?,?,?,?)",
+                        (name, shop, email, hashed, datetime.now().isoformat())
+                    ).lastrowid
+            except sqlite3.IntegrityError:
+                flash("Email unavailable. Try signing in.", "error")
+            else:
+                session.clear()
+                session["uid"] = uid
+                return redirect(url_for("dashboard"))
     return render_template("register.html")
-
-
-@app.route("/register/verify", methods=["GET", "POST"])
-def verify_registration():
-    email = session.get("pending_registration_email")
-    if not email:
-        flash("Start registration to request an email verification code.", "error")
-        return redirect(url_for("register"))
-
-    if request.method == "POST":
-        try:
-            policy = get_otp_policy()
-        except OTPConfigurationError as exc:
-            flash(str(exc), "error")
-            return render_template(
-                "register.html", verification_pending=True, pending_email=email,
-            )
-
-        submitted = request.form.get("otp", "").strip()
-        now = int(time.time())
-        outcome = "invalid"
-        uid = None
-        with get_db() as c:
-            c.execute("BEGIN IMMEDIATE")
-            pending = c.execute(
-                "SELECT * FROM pending_registrations WHERE email=?", (email,)
-            ).fetchone()
-            if pending and pending["expires_at"] <= now:
-                c.execute("DELETE FROM pending_registrations WHERE email=?", (email,))
-                outcome = "expired"
-            elif pending and pending["attempts"] >= policy["attempts"]:
-                c.execute("DELETE FROM pending_registrations WHERE email=?", (email,))
-                outcome = "locked"
-            elif pending and not re.fullmatch(r"\d{6}", submitted):
-                attempts = pending["attempts"] + 1
-                if attempts >= policy["attempts"]:
-                    c.execute("DELETE FROM pending_registrations WHERE email=?", (email,))
-                    outcome = "locked"
-                else:
-                    c.execute(
-                        "UPDATE pending_registrations SET attempts=? WHERE email=?",
-                        (attempts, email),
-                    )
-                    outcome = "invalid"
-            elif pending and not hmac.compare_digest(
-                _otp_digest(pending["otp_salt"], submitted), pending["otp_hash"],
-            ):
-                attempts = pending["attempts"] + 1
-                if attempts >= policy["attempts"]:
-                    c.execute("DELETE FROM pending_registrations WHERE email=?", (email,))
-                    outcome = "locked"
-                else:
-                    c.execute(
-                        "UPDATE pending_registrations SET attempts=? WHERE email=?",
-                        (attempts, email),
-                    )
-                    outcome = "invalid"
-            elif pending:
-                try:
-                    cursor = c.execute(
-                        "INSERT INTO users(name,shop,email,password,created) "
-                        "VALUES(?,?,?,?,?)",
-                        (pending["name"], pending["shop"], email,
-                         pending["password_hash"],
-                         datetime.now().isoformat(timespec="seconds")),
-                    )
-                    uid = cursor.lastrowid
-                    c.execute(
-                        "DELETE FROM pending_registrations WHERE email=?", (email,)
-                    )
-                    outcome = "verified"
-                except sqlite3.IntegrityError:
-                    c.execute(
-                        "DELETE FROM pending_registrations WHERE email=?", (email,)
-                    )
-                    outcome = "invalid"
-
-        if outcome == "verified":
-            session.clear()
-            session["uid"] = uid
-            log_event(uid, "Account created after email verification")
-            logger.info("New verified account: uid=%s", uid)
-            return redirect(url_for("dashboard"))
-        if outcome == "expired":
-            session.pop("pending_registration_email", None)
-            flash("The code expired. Restart registration to request a new one.", "error")
-        elif outcome == "locked":
-            session.pop("pending_registration_email", None)
-            flash("Too many incorrect codes. Restart registration to try again.", "error")
-        else:
-            flash(
-                "The code could not be verified. Check it and try again, "
-                "or request a new code.",
-                "error",
-            )
-
-    return render_template(
-        "register.html", verification_pending=True, pending_email=email,
-    )
-
-
-@app.route("/register/resend", methods=["POST"])
-def resend_registration_otp():
-    email = session.get("pending_registration_email")
-    if not email:
-        flash("Start registration to request an email verification code.", "error")
-        return redirect(url_for("register"))
-
-    try:
-        validate_otp_configuration(app.secret_key)
-        policy = get_otp_policy()
-        allowed, wait = consume_otp_request(request.remote_addr or "")
-    except OTPConfigurationError as exc:
-        flash(str(exc), "error")
-        return redirect(url_for("verify_registration"))
-
-    if not allowed:
-        flash(f"Too many verification requests. Try again in {wait} seconds.", "error")
-        return redirect(url_for("verify_registration"))
-
-    now = int(time.time())
-    reservation = "ready"
-    with get_db() as c:
-        c.execute("BEGIN IMMEDIATE")
-        pending = c.execute(
-            "SELECT resend_after FROM pending_registrations WHERE email=?",
-            (email,),
-        ).fetchone()
-        if not pending:
-            reservation = "unavailable"
-        elif pending["resend_after"] > now:
-            reservation = "cooldown"
-        else:
-            c.execute(
-                "UPDATE pending_registrations SET resend_after=? WHERE email=?",
-                (now + policy["cooldown"], email),
-            )
-    if reservation == "unavailable":
-        flash(
-            "Check your inbox if a valid code was issued; otherwise sign in or restart registration.",
-            "info",
-        )
-        return redirect(url_for("verify_registration"))
-    if reservation == "cooldown":
-        flash(
-            "Check your inbox if a valid code was issued; otherwise sign in or restart registration.",
-            "info",
-        )
-        return redirect(url_for("verify_registration"))
-
-    otp = f"{secrets.randbelow(1_000_000):06d}"
-    salt = secrets.token_hex(16)
-    otp_hash = _otp_digest(salt, otp)
-    try:
-        send_registration_otp(email, otp, policy["ttl"])
-    except OTPConfigurationError as exc:
-        flash(str(exc), "error")
-        return redirect(url_for("verify_registration"))
-    except OTPDeliveryError:
-        logger.warning("Registration OTP resend delivery failed.")
-        flash("The verification email could not be delivered. Check SMTP settings.", "error")
-        return redirect(url_for("verify_registration"))
-
-    with get_db() as c:
-        updated_count = c.execute(
-            "UPDATE pending_registrations SET otp_salt=?,otp_hash=?,expires_at=?,"
-            "attempts=0 WHERE email=? AND resend_after=?",
-            (salt, otp_hash, now + policy["ttl"], email,
-             now + policy["cooldown"]),
-        ).rowcount
-    if updated_count != 1:
-        flash(
-            "The verification request changed while resending. Sign in if registration "
-            "completed; otherwise restart registration.",
-            "error",
-        )
-        return redirect(url_for("verify_registration"))
-    flash(
-        "Check your inbox if a valid code was issued; otherwise sign in or restart registration.",
-        "info",
-    )
-    return redirect(url_for("verify_registration"))
-
-
-@app.route("/register/cancel", methods=["POST"])
-def cancel_registration():
-    session.pop("pending_registration_email", None)
-    return redirect(url_for("register"))
 
 
 @app.route("/login", methods=["GET", "POST"])
@@ -826,6 +458,7 @@ def login():
         if user and check_password_hash(user["password"], request.form.get("password", "")):
             session.clear()
             session["uid"] = user["id"]
+            session.permanent = bool(request.form.get("remember"))
             log_event(user["id"], "Logged in")
             return redirect(url_for("dashboard"))
         flash("Email ya password sahi nahi hai.", "error")

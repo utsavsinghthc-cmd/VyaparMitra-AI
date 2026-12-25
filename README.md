@@ -1,6 +1,12 @@
 # VyaparMitra AI
 
-A business workspace for Indian street vendors and small businesses, designed and developed by **Utsav Singh** with **Rising Code Brain**.
+[Open the online app](https://vyaparmitra-ai.rightghost65536.chatgpt.site) · [Downloads](https://github.com/utsavsinghthc-cmd/VyaparMitra-AI/releases)
+
+The online edition in cloud/ runs on a Worker with D1. Each shop has a 1.5 MB record limit. It provides six workspaces, manual transactions and Saathi quick answers with guide retrieval. Live AI needs server-side IBM credentials. Windows and Android open this same HTTPS service. On iOS open it in Safari and choose Share → Add to Home Screen. Installers have not been hardware tested. Windows is unsigned.
+
+The local Flask edition below retains the original six agent tools and its own database. Local accounts are separate.
+
+A business workspace for Indian street vendors and small businesses, designed and developed by **Utsav Singh**.
 
 VyaparMitra AI keeps inventory, sales, customer credit and practical guidance in one Flask application. It retains the existing SQLite business data, local BM25 retrieval, six purpose-specific agents and optional IBM watsonx.ai / Meta Llama 3.3 70B integration.
 
@@ -51,7 +57,6 @@ The watsonx.ai client is configured server-side only. If its credentials are abs
 - Transactional itemized sales stock updates, retry protection and CSV export.
 - Credit balances, repayment tracking and user-triggered reminder copy.
 - Light/dark themes, collapsible desktop navigation and mobile bottom navigation.
-- OTP-verified registration when SMTP delivery is configured.
 - Source references displayed with AI Saathi knowledge-base responses.
 - Health endpoint at `/health`.
 
@@ -64,7 +69,6 @@ The landing page preview is illustrative only; its sample cards do not show live
 - Python 3.11 or newer
 - SQLite (included with standard Python builds)
 - IBM watsonx.ai credentials only if model-backed responses are desired
-- SMTP credentials only if email OTP registration is desired
 
 ## Local setup (Windows PowerShell)
 
@@ -77,7 +81,7 @@ Copy-Item .env.example .env
 python app.py
 ```
 
-Open `http://127.0.0.1:5000`. Registration requires working SMTP settings; without them the app explicitly prevents claiming that an OTP was sent. For local testing, use the test suite's temporary test accounts rather than real vendor records.
+Open `http://127.0.0.1:5000`. Registration uses a password and confirmation. Email ownership is not verified.
 
 ## Environment variables
 
@@ -92,15 +96,13 @@ Copy [.env.example](.env.example); never commit `.env` or paste credentials into
 | `WATSONX_PROJECT_ID` | Optional | watsonx.ai project ID. |
 | `WATSONX_URL` | Optional | watsonx.ai service URL. |
 | `WATSONX_MODEL_ID` | Optional | Defaults to `meta-llama/llama-3-3-70b-instruct`. |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_FROM_EMAIL` | Registration | SMTP provider details for verified account registration. |
-| `SMTP_USE_SSL` | Optional | `false` uses STARTTLS; `true` uses implicit TLS. |
 | `DATABASE_PATH` | Persistent deploys | Absolute path for SQLite DB on a durable volume or persistent user directory. |
 | `UPLOADS_DIR` | Persistent deploys | Absolute path for user uploads; keep outside the public source tree. |
 | `BACKUP_DIR` | Persistent deploys | Absolute path for database backups on durable storage. |
 | `LOG_FILE` | Optional | Log destination; standard output is also enabled. |
 | `PORT` | Host-dependent | Listening port provided by the WSGI host. |
 
-OTP policy can be adjusted with `OTP_TTL_SECONDS`, `OTP_RESEND_COOLDOWN_SECONDS`, `OTP_MAX_ATTEMPTS`, `OTP_IP_MAX_REQUESTS` and `OTP_IP_WINDOW_SECONDS`. Login form attempts are capped per client IP with `LOGIN_IP_MAX_ATTEMPTS` and `LOGIN_IP_WINDOW_SECONDS`; the limit is shared across workers through SQLite and returns HTTP 429 with `Retry-After`. Keep defaults unless there is a specific security-reviewed need.
+Login form attempts are capped per client IP with `LOGIN_IP_MAX_ATTEMPTS` and `LOGIN_IP_WINDOW_SECONDS`; the limit is shared across workers through SQLite and returns HTTP 429 with `Retry-After`. Keep defaults unless there is a specific security-reviewed need.
 
 ## Production WSGI deployment
 
@@ -110,15 +112,15 @@ OTP policy can be adjusted with `OTP_TTL_SECONDS`, `OTP_RESEND_COOLDOWN_SECONDS`
 gunicorn --bind 0.0.0.0:$PORT --workers 2 --timeout 120 wsgi:app
 ```
 
-Set `APP_ENV=production`, `FLASK_SECRET_KEY`, `SESSION_COOKIE_SECURE=true`, and SMTP/IBM settings as needed in the host's secret manager. Set `DATABASE_PATH`, `UPLOADS_DIR`, `BACKUP_DIR` and `LOG_FILE` to paths on storage that survives application restarts and redeployments. Back up the database before applying schema upgrades.
+Set `APP_ENV=production`, `FLASK_SECRET_KEY`, `SESSION_COOKIE_SECURE=true`, and IBM settings as needed in the host's secret manager. Set `DATABASE_PATH`, `UPLOADS_DIR`, `BACKUP_DIR` and `LOG_FILE` to paths on storage that survives application restarts and redeployments. Back up the database before applying schema upgrades.
 
-**SQLite persistence is a host capability, not a setting.** Do not use an ephemeral container filesystem for the database or uploads. A free-tier Python host may offer persistent home-directory files, but check its current plan, sleeping/uptime limits, outbound HTTPS policy to the configured IBM endpoint, SMTP policy and data-retention terms before deployment. If the selected host does not provide durable writable storage, choose a host plan with a persistent disk or migrate to a supported managed persistent database before using real vendor data. This repository does not claim that an unverified free tier is production-ready.
+**SQLite persistence is a host capability, not a setting.** Do not use an ephemeral container filesystem for the database or uploads. A free-tier Python host may offer persistent home-directory files, but check its current plan, sleeping/uptime limits, outbound HTTPS policy to the configured IBM endpoint, and data-retention terms before deployment. If the selected host does not provide durable writable storage, choose a host plan with a persistent disk or migrate to a supported managed persistent database before using real vendor data. This repository does not claim that an unverified free tier is production-ready.
 
-Check `/health` after deployment. It tests database access and reports configuration status without returning credentials. Register no real vendors and do not upload real business data until the host's persistence, backups, SMTP delivery, outbound watsonx access, HTTPS and recovery procedures have been verified.
+Check `/health` after deployment. It tests database access and reports configuration status without returning credentials. Register no real vendors and do not upload real business data until the host's persistence, backups, outbound watsonx access, HTTPS and recovery procedures have been verified.
 
 ## GitHub Pages landing page
 
-The static site source is in [`docs/`](docs/). The Pages workflow publishes it independently; GitHub Pages does not run Flask. Once the Flask app is hosted on HTTPS, configure the repository variable `WORKSPACE_URL` to its origin (for example `https://app.example.com`) and rerun **Publish landing page**. The static site's login, registration and Launch Workspace links then point to that backend. Without the variable, links clearly report that the secure workspace URL is not configured.
+Pages publishes docs/ and links to the hosted workspace by default. WORKSPACE_URL can override this with an HTTPS origin.
 
 ## Tests and CI
 
@@ -130,7 +132,7 @@ Run the application suite:
 
 GitHub Actions runs the same suite on pushes to `main` and pull requests. Tests use isolated temporary SQLite databases and fake model responses; they do not call IBM or SMTP services.
 
-The tests cover authentication/OTP controls, CSRF, agent routing and tool boundaries, vendor isolation, inventory and sales workflows, stock deduction and rollback, udhaar, profile, source references, analytics, CSV safety and health behavior. Browser speech availability and third-party hosting behavior require separate manual verification.
+The tests cover authentication controls, CSRF, agent routing and tool boundaries, vendor isolation, inventory and sales workflows, stock deduction and rollback, udhaar, profile, source references, analytics, CSV safety and health behavior. Browser speech availability and third-party hosting behavior require separate manual verification.
 
 ## Data and security notes
 
