@@ -96,15 +96,6 @@ def app_client(tmp_path, monkeypatch):
     flask_app.app.config["SECRET_KEY"] = "test-secret-key-for-otp-tests-32chars"
     flask_app.app.config["WTF_CSRF_ENABLED"] = False
     monkeypatch.setattr(flask_app, "check_rate_limit", lambda _uid: (True, ""))
-    test_otp_codes = {}
-
-    def capture_test_otp(email, otp, _ttl):
-        test_otp_codes[email] = otp
-
-    monkeypatch.setattr(flask_app, "send_registration_otp", capture_test_otp)
-    monkeypatch.setattr(flask_app, "validate_otp_configuration", lambda _secret: None)
-    flask_app.app.extensions["test_otp_codes"] = test_otp_codes
-
     with flask_app.app.test_client() as client:
         yield client, flask_app
 
@@ -114,22 +105,15 @@ def app_client(tmp_path, monkeypatch):
 def register_and_login(client, email="v@test.com", password="password123",
                         name="Test Vendor", shop="Test Shop"):
     client.post("/register", data={
-        "name": name, "shop": shop, "email": email, "password": password
+        "name": name, "shop": shop, "email": email, "password": password, "confirm_password": password
     })
-    otp = client.application.extensions["test_otp_codes"].get(email.lower())
-    if not otp:
-        raise AssertionError("Test registration did not request OTP delivery.")
-    client.post("/register/verify", data={"otp": otp})
     client.post("/login", data={"email": email, "password": password})
 
 
-def register_verified(client, name, email, password="password123", shop=""):
+def register_direct(client, name, email, password="password123", shop=""):
     response = client.post("/register", data={
-        "name": name, "shop": shop, "email": email, "password": password
+        "name": name, "shop": shop, "email": email, "password": password, "confirm_password": password
     })
-    otp = client.application.extensions["test_otp_codes"].get(email.lower())
-    if otp:
-        return client.post("/register/verify", data={"otp": otp})
     return response
 
 
@@ -160,61 +144,6 @@ def record_sale_via_agents(db_conn, vendor_id, item, quantity, price):
 # ══════════════════════════════════════════════════════════════════════════════
 
 class TestAuthentication:
-    def test_smtp_delivery_requires_explicit_server_configuration(self, monkeypatch):
-        from services.otp import OTPConfigurationError, validate_otp_configuration
-
-        for key in (
-            "SMTP_HOST", "SMTP_PORT", "SMTP_USERNAME", "SMTP_PASSWORD",
-            "SMTP_FROM_EMAIL", "SMTP_USE_SSL",
-        ):
-            monkeypatch.delenv(key, raising=False)
-        with pytest.raises(OTPConfigurationError, match="SMTP_HOST"):
-            validate_otp_configuration("a-long-test-secret-key-that-is-not-production")
-
-    def test_otp_requires_a_non_default_flask_secret(self, monkeypatch):
-        from services.otp import OTPConfigurationError, validate_otp_configuration
-
-        monkeypatch.setenv("SMTP_HOST", "smtp.test")
-        monkeypatch.setenv("SMTP_USERNAME", "test-user")
-        monkeypatch.setenv("SMTP_PASSWORD", "test-password")
-        monkeypatch.setenv("SMTP_FROM_EMAIL", "sender@test.invalid")
-        monkeypatch.setenv("SMTP_PORT", "587")
-        with pytest.raises(OTPConfigurationError, match="FLASK_SECRET_KEY"):
-            validate_otp_configuration("local-dev-key-change-in-production")
-
-    def test_otp_schema_migrates_existing_chat_database(self, app_client, tmp_path, monkeypatch):
-        _, flask_app = app_client
-        legacy_db = tmp_path / "legacy.db"
-        conn = sqlite3.connect(str(legacy_db))
-        conn.executescript("""
-            CREATE TABLE users(
-              id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL,
-              shop TEXT NOT NULL, email TEXT UNIQUE NOT NULL, password TEXT NOT NULL,
-              language TEXT DEFAULT 'hi', role TEXT DEFAULT 'vendor', created TEXT NOT NULL);
-            CREATE TABLE chats(
-              id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL,
-              question TEXT NOT NULL, answer TEXT NOT NULL, image TEXT, created TEXT NOT NULL);
-        """)
-        conn.commit()
-        conn.close()
-        monkeypatch.setattr(flask_app, "DB", legacy_db)
-
-        flask_app.init_db()
-        with sqlite3.connect(str(legacy_db)) as migrated:
-            chat_columns = {
-                row[1] for row in migrated.execute("PRAGMA table_info(chats)")
-            }
-            tables = {
-                row[0] for row in migrated.execute(
-                    "SELECT name FROM sqlite_master WHERE type='table'"
-                )
-            }
-        assert {"tool_used", "agent_name", "sources"}.issubset(chat_columns)
-        assert {
-            "pending_registrations", "otp_request_limits",
-            "login_attempt_limits",
-        }.issubset(tables)
-
     def test_login_attempts_are_rate_limited_per_client_ip(
         self, app_client, monkeypatch,
     ):
@@ -244,160 +173,14 @@ class TestAuthentication:
         assert limited.headers["Retry-After"]
         assert other_ip.status_code == 200
 
-    def test_register_success(self, app_client):
-        client, flask_app = app_client
-        r = client.post("/register", data={
-            "name": "Ram", "shop": "Ram Ki Dukan",
-            "email": "ram@test.com", "password": "securepass1"
-        })
-        assert r.status_code == 302
-        assert r.headers["Location"].endswith("/register/verify")
-        otp = client.application.extensions["test_otp_codes"]["ram@test.com"]
-        with flask_app.app.app_context():
-            conn = sqlite3.connect(str(flask_app.DB))
-            assert conn.execute(
-                "SELECT COUNT(*) FROM users WHERE email='ram@test.com'"
-            ).fetchone()[0] == 0
-            pending = conn.execute(
-                "SELECT otp_hash,password_hash FROM pending_registrations "
-                "WHERE email='ram@test.com'"
-            ).fetchone()
-            conn.close()
-        assert pending and pending[0] != otp
-        assert "securepass1" not in pending[1]
-
-        r = client.post("/register/verify", data={"otp": otp}, follow_redirects=True)
-        assert r.status_code == 200
-        assert b"Overview" in r.data or b"dashboard" in r.data.lower()
-
-    def test_registration_requires_delivery_configuration(self, app_client, monkeypatch):
-        client, flask_app = app_client
-
-        def unconfigured(_secret):
-            raise flask_app.OTPConfigurationError(
-                "Email OTP delivery is not configured. Set SMTP_HOST."
-            )
-
-        monkeypatch.setattr(flask_app, "validate_otp_configuration", unconfigured)
-        response = client.post("/register", data={
-            "name": "Ram", "email": "ram@test.com", "password": "securepass1"
-        })
-        assert b"SMTP_HOST" in response.data
-        with flask_app.app.app_context():
-            conn = sqlite3.connect(str(flask_app.DB))
-            assert conn.execute("SELECT COUNT(*) FROM users").fetchone()[0] == 0
-            conn.close()
-
-    def test_registration_delivery_failure_keeps_account_inactive(self, app_client, monkeypatch):
-        client, flask_app = app_client
-
-        def failed_delivery(_recipient, _otp, _ttl):
-            raise flask_app.OTPDeliveryError("mock-secret-provider-error")
-
-        monkeypatch.setattr(flask_app, "send_registration_otp", failed_delivery)
-        response = client.post("/register", data={
-            "name": "Ram", "email": "delivery@test.com", "password": "securepass1"
-        }, follow_redirects=True)
-        assert b"mock-secret-provider-error" not in response.data
-        assert b"no account was created" in response.data
-        with flask_app.app.app_context():
-            conn = sqlite3.connect(str(flask_app.DB))
-            assert conn.execute(
-                "SELECT COUNT(*) FROM users WHERE email='delivery@test.com'"
-            ).fetchone()[0] == 0
-            assert conn.execute(
-                "SELECT COUNT(*) FROM pending_registrations "
-                "WHERE email='delivery@test.com'"
-            ).fetchone()[0] == 0
-            conn.close()
-
-    def test_registration_rejects_expired_otp(self, app_client, monkeypatch):
-        client, flask_app = app_client
-        monkeypatch.setenv("OTP_TTL_SECONDS", "60")
-        client.post("/register", data={
-            "name": "Ram", "email": "expired@test.com", "password": "securepass1"
-        })
-        with flask_app.app.app_context():
-            conn = sqlite3.connect(str(flask_app.DB))
-            conn.execute(
-                "UPDATE pending_registrations SET expires_at=0 "
-                "WHERE email='expired@test.com'"
-            )
-            conn.commit()
-            conn.close()
-        otp = client.application.extensions["test_otp_codes"]["expired@test.com"]
-        response = client.post("/register/verify", data={"otp": otp})
-        assert b"expired" in response.data.lower()
-        with flask_app.app.app_context():
-            conn = sqlite3.connect(str(flask_app.DB))
-            assert conn.execute("SELECT COUNT(*) FROM users").fetchone()[0] == 0
-            conn.close()
-
-    def test_registration_locks_after_maximum_incorrect_otps(self, app_client, monkeypatch):
-        client, flask_app = app_client
-        monkeypatch.setenv("OTP_MAX_ATTEMPTS", "2")
-        client.post("/register", data={
-            "name": "Ram", "email": "locked@test.com", "password": "securepass1"
-        })
-        client.post("/register/verify", data={"otp": "000000"})
-        response = client.post(
-            "/register/verify", data={"otp": "111111"}, follow_redirects=True,
-        )
-        assert b"Too many incorrect codes" in response.data
-        with flask_app.app.app_context():
-            conn = sqlite3.connect(str(flask_app.DB))
-            assert conn.execute(
-                "SELECT COUNT(*) FROM pending_registrations "
-                "WHERE email='locked@test.com'"
-            ).fetchone()[0] == 0
-            assert conn.execute(
-                "SELECT COUNT(*) FROM users WHERE email='locked@test.com'"
-            ).fetchone()[0] == 0
-            conn.close()
-
-    def test_registration_resend_cooldown_and_code_rotation(self, app_client, monkeypatch):
-        client, flask_app = app_client
-        codes = iter([123456, 654321])
-        monkeypatch.setattr(flask_app.secrets, "randbelow", lambda _limit: next(codes))
-        client.post("/register", data={
-            "name": "Ram", "email": "resend@test.com", "password": "securepass1"
-        })
-        old_code = client.application.extensions["test_otp_codes"]["resend@test.com"]
-        limited = client.post(
-            "/register/resend", follow_redirects=True,
-        )
-        assert b"Check your inbox if a valid code was issued" in limited.data
-        assert client.application.extensions["test_otp_codes"]["resend@test.com"] == old_code
-
-        with flask_app.app.app_context():
-            conn = sqlite3.connect(str(flask_app.DB))
-            conn.execute(
-                "UPDATE pending_registrations SET resend_after=0 "
-                "WHERE email='resend@test.com'"
-            )
-            conn.commit()
-            conn.close()
-        client.post("/register/resend")
-        new_code = client.application.extensions["test_otp_codes"]["resend@test.com"]
-        assert new_code != old_code
-        invalid = client.post("/register/verify", data={"otp": old_code})
-        assert b"could not be verified" in invalid.data
-        verified = client.post(
-            "/register/verify", data={"otp": new_code}, follow_redirects=True,
-        )
-        assert b"Overview" in verified.data
-
-    def test_registration_requests_are_rate_limited_by_ip(self, app_client, monkeypatch):
-        client, _ = app_client
-        monkeypatch.setenv("OTP_IP_MAX_REQUESTS", "1")
-        client.post("/register", data={
-            "name": "Ram", "email": "one@test.com", "password": "securepass1"
-        })
-        response = client.post("/register", data={
-            "name": "Shyam", "email": "two@test.com", "password": "securepass1"
-        })
-        assert b"Too many verification requests" in response.data
-        assert "two@test.com" not in client.application.extensions["test_otp_codes"]
+    def test_direct_signup(self, app_client):
+        client, mod = app_client
+        assert register_direct(client, "A", "a@test.com").location.endswith("/dashboard")
+        assert client.get("/register/verify").status_code == 404
+        assert client.get("/inventory").status_code == 200
+        client.post("/logout")
+        client.post("/register", data=dict(name="B",email="b@test.com",password="password123",confirm_password="no"))
+        assert client.get("/inventory").status_code == 302
 
     def test_register_weak_password(self, app_client):
         client, _ = app_client
@@ -409,16 +192,16 @@ class TestAuthentication:
 
     def test_register_duplicate_email(self, app_client):
         client, _ = app_client
-        register_verified(client, "Ram", "dup@test.com")
+        register_direct(client, "Ram", "dup@test.com")
         client.post("/logout")
         r = client.post("/register", data={
-            "name": "Ram2", "email": "dup@test.com", "password": "password123"
+            "name": "Ram2", "email": "dup@test.com", "password": "password123", "confirm_password":"password123"
         }, follow_redirects=True)
-        assert b"Check your inbox if a code was sent" in r.data
+        assert b"Email unavailable" in r.data
 
     def test_login_success(self, app_client):
         client, _ = app_client
-        register_verified(client, "Login Test", "lt@test.com")
+        register_direct(client, "Login Test", "lt@test.com")
         r = client.post("/login", data={
             "email": "lt@test.com", "password": "password123"
         }, follow_redirects=True)
@@ -426,7 +209,7 @@ class TestAuthentication:
 
     def test_login_wrong_password(self, app_client):
         client, _ = app_client
-        register_verified(client, "X", "x@test.com", "rightpass1")
+        register_direct(client, "X", "x@test.com", "rightpass1")
         r = client.post("/login", data={
             "email": "x@test.com", "password": "wrongpass1"
         }, follow_redirects=True)
@@ -705,7 +488,7 @@ class TestDataIsolation:
     def test_user_cannot_see_other_inventory(self, app_client):
         client, flask_app = app_client
         # Register user A and add an item
-        register_verified(client, "UserA", "a@iso.com")
+        register_direct(client, "UserA", "a@iso.com")
         client.post("/login", data={"email": "a@iso.com", "password": "password123"})
         client.post("/inventory", data={
             "item": "UserA_Private_Item", "quantity": "10", "price": "5"
@@ -713,7 +496,7 @@ class TestDataIsolation:
         client.post("/logout")
 
         # Register user B and check inventory
-        register_verified(client, "UserB", "b@iso.com")
+        register_direct(client, "UserB", "b@iso.com")
         client.post("/login", data={"email": "b@iso.com", "password": "password123"})
         r = client.get("/inventory")
         assert b"UserA_Private_Item" not in r.data
@@ -721,7 +504,7 @@ class TestDataIsolation:
     def test_user_cannot_delete_other_inventory(self, app_client):
         client, flask_app = app_client
         # UserA adds an item
-        register_verified(client, "Owner", "owner@iso.com")
+        register_direct(client, "Owner", "owner@iso.com")
         client.post("/login", data={"email": "owner@iso.com", "password": "password123"})
         client.post("/inventory", data={
             "item": "OwnerItem", "quantity": "5", "price": "10"
@@ -734,7 +517,7 @@ class TestDataIsolation:
         client.post("/logout")
 
         # UserB tries to delete Owner's item
-        register_verified(client, "Attacker", "attacker@iso.com")
+        register_direct(client, "Attacker", "attacker@iso.com")
         client.post("/login", data={"email": "attacker@iso.com", "password": "password123"})
         if item:
             client.post(f"/inventory/{item['id']}/delete")
@@ -1110,7 +893,7 @@ class TestLandingAndDashboard:
         ):
             assert agent_name in page
         assert "Designed and developed by" in page
-        assert "Rising Code Brain" in page
+        assert "Utsav Singh" in page
         assert "not an official IBM product or endorsement" in page
 
     def test_analytics_daily_series_uses_only_authenticated_vendor_records(
@@ -1161,10 +944,10 @@ class TestLandingAndDashboard:
         with client.session_transaction() as browser_session:
             csrf_token = browser_session["_csrf_token"]
 
-        rejected = client.post("/register/cancel")
+        rejected = client.post("/logout")
         assert rejected.status_code == 400
         accepted = client.post(
-            "/register/cancel",
+            "/logout",
             data={"csrf_token": csrf_token},
         )
         assert accepted.status_code == 302
