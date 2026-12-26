@@ -14,7 +14,7 @@ aside{width:244px;position:fixed;inset:0 auto 0 0;padding:30px 18px;display:flex
 .avatar{background:#d7f697;color:#103e33}
 .heading select{width:auto;margin:0;font-size:.9rem;padding:7px 10px}
 .chat{padding:10px 0;scrollbar-width:thin}
-.bubble{width:fit-content;max-width:min(88%,660px);padding:13px 18px;line-height:1.55}
+.bubble{white-space:pre-line;width:fit-content;max-width:min(88%,660px);padding:13px 18px;line-height:1.55}
 .mine{border-bottom-right-radius:4px}
 .reply{border-bottom-left-radius:4px}
 .intro{font-size:clamp(1.25rem,2.4vw,1.7rem);font-weight:650;letter-spacing:-.04em;padding:30px 0}
@@ -148,9 +148,9 @@ function panel(){
  const title=[tr('Daily briefing','आज की रिपोर्ट','Aaj ka hisaab'),'AI Saathi',tr('Stock assistant','स्टॉक सहायक','Stock Saathi'),tr('Sales assistant','बिक्री सहायक','Sales Saathi'),tr('Credit assistant','उधार सहायक','Udhaar Saathi'),tr('Shop assistant','दुकान सहायक','Shop Saathi')][page]
  const samples=[
  ['Summary','Low stock','Total udhaar','Target 5000'],
- ['Summary','New Tea 10 25','Sell 2 Tea','Rahul ko 200 udhaar','Pricing tips'],
+ ['Summary','10 ki Maggi bechi aur Rahul ko 20 udhaar diya','New Tea 10 25','Sell 2 Tea','Rahul ko 200 udhaar','Pricing tips'],
  ['Stock','New Tea 10 25','Add 5 Tea','Price Tea 30','Delete Tea'],
- ['Sales','Sell 2 Tea','Sale 500','Undo last sale'],
+ ['Sales','10 ki Maggi bechi aur Rahul ko 20 udhaar diya','Sale 500','Undo last sale'],
  ['Total udhaar','Credit Rahul 200','Paid Rahul 100'],
  ['Profile','Rename shop to Naga Electricals']
  ]
