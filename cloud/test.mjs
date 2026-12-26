@@ -192,3 +192,15 @@ for(const q of ['Maine 10 ki Maggi bechi hai aur Ravi ko 20 rupaye udhaar diye h
  await post('paid',{name:'Ravi',amount:2000})
 }
 console.log('Screenshot, voice punctuation and Hindi transactions passed')
+for(const path of ['/','/dashboard','/login','/register']){
+ const r=await worker.fetch(new Request('https://vm.test'+path),{DB})
+ assert.equal(r.status,200)
+ const html=await r.text()
+ if(path==='/'){
+  for(const label of ['VyaparMitra-AI-Setup.exe','VyaparMitra-AI.apk','Install on iOS']){
+   assert.ok(html.includes(label)&&html.indexOf(label)<html.indexOf('Open Workspace'))
+  }
+  assert.ok(html.includes('href="/dashboard"'))
+ }else assert.ok(html.includes("api('read')")&&!html.includes('Download EXE'))
+}
+console.log('Download homepage and direct app routes passed')
