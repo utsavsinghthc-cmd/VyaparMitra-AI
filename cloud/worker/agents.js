@@ -46,7 +46,7 @@ async function handleAgent(d,b,env){
  const tr=(en,hi,hg)=>lang==='Hindi'?hi:lang==='English'?en:hg
  const reply=(text,plan=null)=>({text,plan})
  if(/\d/.test(digits(q))&&/(?:^| )(?:not|never|don't|nahi|nahin|mat|नहीं|मत|if|agar|अगर|kal|कल|yesterday)(?: |$)/i.test(q))return reply(tr('No change. Specify an entry for today.','कोई बदलाव नहीं। आज की एंट्री बताएं।','Koi change nahi hua. Aaj ki entry batao.'))
- const tx=counter(d,agent,q,tr)
+ const tx=voiceEntry(d,agent,q,tr)||counter(d,agent,q,tr)
  if(tx)return tx
  if(/(?:bech[iae]|sold|sell|बिक्री|बेच|sale)/i.test(q)&&/(?:udhaa?r|उधार|credit)/i.test(q)&&(digits(q).match(/\d+/g)||[]).length>=2){
    return reply(tr('Separate entries? Try','अलग एंट्री के लिए लिखें','Alag entries ke liye aise likho')+' · 10 ki Maggi bechi aur Ravi ko 20 udhaar diya')
@@ -170,11 +170,88 @@ function instruction(d,agent,lang){
  '. Verified shop totals: '+JSON.stringify(context)+'. Never request sales targets or internal fields to log a sale. Do not invent a customer name for a reminder. Do not invent records or claim a change was saved. Only for explicit edits with all values given, return one line CMD: followed by a matching English command using their exact values. Otherwise advise or ask for clarification. Never request secrets.'
 }
 
+// Normalize spoken amounts at number boundaries without rewriting item codes.
+const speechNumbers=new Map()
+for(const series of [
+ 'शून्य एक दो तीन चार पाँच छह सात आठ नौ दस ग्यारह बारह तेरह चौदह पंद्रह सोलह सत्रह अठारह उन्नीस बीस इक्कीस बाईस तेईस चौबीस पच्चीस छब्बीस सत्ताईस अट्ठाईस उनतीस तीस इकतीस बत्तीस तैंतीस चौंतीस पैंतीस छत्तीस सैंतीस अड़तीस उनतालीस चालीस इकतालीस बयालीस तैंतालीस चवालीस पैंतालीस छियालीस सैंतालीस अड़तालीस उनचास पचास इक्यावन बावन तिरपन चौवन पचपन छप्पन सत्तावन अट्ठावन उनसठ साठ इकसठ बासठ तिरसठ चौंसठ पैंसठ छियासठ सड़सठ अड़सठ उनहत्तर सत्तर इकहत्तर बहत्तर तिहत्तर चौहत्तर पचहत्तर छिहत्तर सतहत्तर अठहत्तर उन्नासी अस्सी इक्यासी बयासी तिरासी चौरासी पचासी छियासी सत्तासी अट्ठासी नवासी नब्बे इक्यानवे बानवे तिरानवे चौरानवे पचानवे छियानवे सत्तानवे अट्ठानवे निन्यानवे',
+ 'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty',
+ 'zero ek do teen chaar paanch chhe saat aath nau das gyarah barah terah chaudah pandrah solah satrah atharah unnis bees'
+])series.split(' ').forEach((word,i)=>speechNumbers.set(word.normalize('NFKC'),i))
+for(const [n,aliases] of Object.entries({4:'char',5:'पांच panch',6:'छः che',10:'dus',15:'पन्द्रह',20:'bis',25:'pachis pachchis',30:'thirty tees tis',35:'paintis',40:'forty chalis chaalis',45:'paintalis',50:'fifty pachas pachaas',60:'sixty saath',70:'seventy sattar',80:'eighty assi',90:'ninety nabbe',100:'सौ sau hundred',1000:'हज़ार हजार hazaar thousand hazar'})){
+ for(const w of aliases.split(' '))speechNumbers.set(w.normalize('NFKC'),Number(n))
+}
+function spoken(q){
+ const words=digits(q.replace(/₹/g,' ₹ ').replace(/[।!,;]+(?!\d)|\.(?!\d)/g,' ')).split(' ')
+ const out=[]
+ for(let i=0;i<words.length;i++){
+   const w=words[i].toLowerCase()
+   let n=speechNumbers.get(w)
+   // "kar do" is an instruction, not a quantity.
+   if(n===undefined||(/^(do|दो)$/.test(w)&&/^(kar|कर|लिख|likh|दे|de)$/i.test(words[i-1]))){out.push(words[i]);continue}
+   const scale=speechNumbers.get(words[i+1]?.toLowerCase())
+   if(n<100&&(scale===100||scale===1000)){n*=scale;i++}
+   const next=speechNumbers.get(words[i+1]?.toLowerCase())
+   if(n>=100&&next>0&&next<100){n+=next;i++}
+   else if(/^(twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)$/.test(w)&&next>0&&next<10){n+=next;i++}
+   out.push(String(n))
+ }
+ return out.join(' ').replace(/^(?:(?:हाँ|हां|जी|भाई|भैया|bhai|bro|haan|ha|ji|ये|यह|ye|yeh|आज|अभी|aaj|abhi|maine|mene|mainne|मैंने|मैने|मैं ने|please|today|i) +)+/i,'')
+ .replace(/(?: और| aur)? (?:इसे |इसको |isko |इन्हें )?(?:अपडेट|update|दर्ज|save|लिख|जोड़|add)(?: (?:कर|करो|दो|दीजिए|karo|kar|do|kardo|it))*$/i,'')
+ .replace(/^(\d+(?:\.\d+)?) (?:रुपये|रुपए|rupees?|rupaye|rupay) (?!की |का |के |ki |ka |ke |उधार|udhaa?r|credit)(?=.+ (?:बेच[ाीे]|bech[iae])(?: |$))/i,'$1 की ')
+ .replace(/(\d) *(?:रुपये|रुपए|रुपया|रुपय|rupees?|rs|inr|rupaye|rupay|rupaiye|rupae|rupe|rupiya)(?= |$)/gi,'$1')
+ .replace(/^(\d+(?:\.\d+)? (?:की|का|के|ki|ka|ke)) (?:मैंने|मैने|maine|mene) /i,'$1 ')
+ .trim()
+}
+function voiceEntry(d,agent,q,tr){
+ const prior=d.counterDraft
+ if(prior?.item&&prior.agent===agent&&prior.until>Date.now()){
+   const answer=spoken(q).match(/^(\d+(?:\.\d{1,2})?)(?: की| का| है| ki| ka| hai)?$/i)
+   if(answer&&!/[?？]/.test(q))return basket(d,agent,{item:prior.item,amount:Math.round(+answer[1]*100)},prior.debt,tr)
+ }
+ if(!/(?:बेच|बिक|बिकी|bech|bik|sold|उधार|udhaa?r|credit)/i.test(q)||/[?？]/.test(q))return
+ const s=spoken(q)
+ if(/(?:^| )(?:नहीं|नही|मत|कल|अगर|क्या|कितना|कितनी|उदाहरण|या|शायद|not|no|never|nahi|nahin|mat|kal|agar|if|or|ya|example|maybe|yesterday|kya|kitna|kitni|how)(?: |$)/i.test(s))
+   return {text:tr('No change. Give one confirmed amount.','कोई बदलाव नहीं हुआ। एक पक्की रकम बताइए।','Ek pakki amount batao. Koi change nahi hua.')}
+ let part=s,debt=null
+ const split=s.match(/^(?:(.+?) (?:और|aur|and) )?([\p{L}\p{M}][\p{L}\p{M} .'-]{0,59}?) (?:को|ko) (\d+(?:\.\d{1,2})?) (?:का |ka )?(?:उधार|udhaa?r|credit)(?: (?:दिया|दिये|दिए|दे दिया|दी|diya|diye|dia|given|de diya))?(?: है| हैं| hain?| h)?$/iu)
+ if(split){
+   part=split[1]||''
+   debt={name:split[2].trim(),amount:Math.round(+split[3]*100)}
+   if(!part&&['saathi','udhaar'].includes(agent))return basket(d,agent,null,debt,tr)
+ }
+ if(!part)return
+ const end='(?:बेच[ाीे]|बेच दी|बेच दिया|बिक गई|बिक गयी|बिक गया|बिकी|बिका|bech[iae]|bech di|bech diya|bik gayi|bik gai|bik gaya|biki|bika)(?: है| हैं| hain?| h)?'
+ const amount='(\\d+(?:\\.\\d{1,2})?)'
+ const missing=part.match(new RegExp('^(.{1,90}?) '+end+'$','i'))
+ if(missing&&!/\d|(?:^| )(?:और|aur|and|की|का|ki|ka|ko|को|उधार|udhaar)(?: |$)/i.test(missing[1])&&['sales','saathi'].includes(agent)){
+   const item=missing[1]
+   return {text:item+' · '+tr('What was the total sale in rupees?','कुल कितने रुपये में बेचा?','Kul kitne rupaye mein becha?'),draft:{agent,item,debt,until:Date.now()+180000}}
+ }
+ const units=part.match(new RegExp('^(\\d+) (?:पैकेट |पीस |packets? |pcs )?(.+?) '+end+'$','i'))
+ if(units&&!/^(की|का|के|ki|ka|ke|sale|sales|बिक्री|सेल)( |$)/i.test(units[2])&&['sales','saathi'].includes(agent)&&!/(?:^| )(?:उधार|udhaa?r|credit|और|aur|and|बेची|बेचा|bechi|becha|sold)(?: |$)/i.test(units[2])&&!/\d/.test(units[2])&&!/₹|रुप|rupe|rupay/i.test(q.split(/ और | aur | and /i)[0])){
+    return basket(d,agent,{item:units[2],qty:Number(units[1])},debt,tr)
+ }
+ const patterns=[
+   [amount+' (?:की|का|के|ki|ka|ke) (.+?) '+end,true],
+   ['(.+?) '+end+' (?:और |aur )?(?:(?:इसकी|उसकी|इसका|उसका|iski|uski|iska|uska) )?(?:(?:कीमत|दाम|कीमत है|price|keemat|kimat|daam|for) )?'+amount+'(?: में| की| का| ki| ka| me| mein| है| थी| था| hai)?'],
+   ['(.+?) '+amount+'(?: में| की| का| me| mein| ki| ka| ke)? '+end],
+   ['sold (.+?) for '+amount]
+ ]
+ for(const [source,first] of patterns){
+   const m=part.match(new RegExp('^'+source+'$','i'))
+   if(!m)continue
+   const item=m[first?2:1].trim(),value=m[first?1:2]
+   if(/(?:^| )(?:उधार|udhaa?r|credit|और|aur|and|बेची|बेचा|bechi|becha|sold)(?: |$)/i.test(item)||/^\d+(?: |$)/.test(item)||item.length>90)return {text:tr('Check the item and total.','सामान और कुल रकम जाँचें।','Item aur total check karo.')}
+   if(!['sales','saathi'].includes(agent))return {text:'AI Saathi · Sales'}
+   return basket(d,agent,{item,amount:Math.round(+value*100)},debt,tr)
+ }
+}
+
 // A sale and a separately stated customer advance share a single revision.
 function counter(d,agent,q,tr){
  
  const old=d.counterDraft
- if(old?.agent===agent&&old.until>Date.now()){
+ if(old?.agent===agent&&!old.item&&old.until>Date.now()){
    if(/^(cancel|stop|रद्द|rehne do)$/i.test(q))return {text:tr('Cancelled','रद्द','Cancel ho gaya')}
    const who=q.replace(/ (?:ko|को)$/i,'').trim()
    if(/^[\p{L}\p{M}][\p{L}\p{M} .'-]{0,59}$/u.test(who)&&!/(sale|stock|credit|udhaa?r|बिक्री|उधार|summary|report|undo|target|inventory|profile|kaise|kitna|help|hisaab|update|show|maggi bechi)/i.test(who)){
@@ -216,13 +293,20 @@ function basket(d,agent,sale,debt,tr){
    const op={action:'sale',name:'Sale',amount:sale.amount}
    if(sale.item){
      const norm=v=>v.trim().toLowerCase().replace(/^(मैगी|मैग्गी|maggi|maggie|magi)$/,'maggi')
-     const products=d.stock.filter(p=>norm(p.name)===norm(sale.item))
+     const exact=d.stock.filter(p=>match(p.name,sale.item))
+     const alias=v=>norm(v).replace(/^(चाय|chai|chaay|tea)$/,'tea')
+     const products=exact.length?exact:d.stock.filter(p=>alias(p.name)===alias(sale.item))
+     if(!products.length&&sale.amount){
+       op.name=sale.item
+       lines.push(sale.item+' · '+tr('Sale only. No matching stock item.','सिर्फ बिक्री दर्ज होगी। स्टॉक में यह सामान नहीं मिला।','Sirf sale. Stock mein item nahi mila.'))
+     }else{
      if(products.length!==1)return reject(sale.item+' · '+tr('Use the exact inventory name or add the item first.','पहले सही नाम से सामान जोड़ें।','Inventory ka exact naam likho ya pehle item add karo.'))
      const p=products[0],qty=sale.qty??sale.amount/p.price
-     if(!Number.isSafeInteger(qty)||qty<=0)return reject(tr('Check the unit price and specify quantity.','दाम जाँचें और मात्रा बताएं।','Price check karke quantity batao.')+' '+p.name+' · '+currency(p.price))
+     if(!Number.isSafeInteger(qty)||qty<=0)return reject(p.name+' · '+tr('Unit price','प्रति यूनिट','Unit price')+' '+currency(p.price)+' · '+tr('Check price or enter quantity.','दाम जाँचें या बेची गई मात्रा बताएं।','Price check karo ya quantity batao.'))
      if(qty>p.qty)return reject(p.name+' · '+tr('Not enough stock','स्टॉक कम है','Stock kam hai')+' ('+p.qty+')')
      Object.assign(op,{id:p.id,qty,name:p.name,amount:p.price*qty})
      lines.push(p.name+' × '+qty+' · '+tr('Stock','स्टॉक','Stock')+' '+p.qty+' → '+(p.qty-qty))
+   }
    }
    lines.unshift(tr('Sale','बिक्री','Sale')+' +'+currency(op.amount))
    actions.push(op)
