@@ -1,4 +1,4 @@
-<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1, viewport-fit=cover"><title>VyaparMitra AI</title><link rel=manifest href="/manifest.webmanifest"><link rel=apple-touch-icon href="/icon.png"><meta name=theme-color content="#103e33">
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1, viewport-fit=cover"><title>VyaparMitra AI</title><link rel=manifest href="/manifest.webmanifest"><link rel=apple-touch-icon href="/icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="VyaparMitra"><meta name=theme-color content="#103e33">
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f4f6f4;color:#153930;font:16px/1.5 system-ui;--paper:white;--line:#dde5e0;--muted:#586d67;--green:#11664d;--tint:#e8f2ed}body.dark{background:#10241f;color:#ecf7f2;--paper:#19362e;--line:#375048;--muted:#bbcec6;--tint:#25493e;--green:#28775b}
 h1,h2,h3,p{margin:0 0 .65rem}h1{letter-spacing:-.045em;font-size:clamp(1.85rem,4vw,2.6rem);line-height:1.15}h2{font-size:1.2rem}small,p,label{color:var(--muted)}small{font-size:.87rem}button,input,select{font:inherit;color:inherit;border:1px solid var(--line);background:var(--paper);padding:10px 14px;border-radius:11px;min-height:44px}button{font-weight:600;cursor:pointer;transition:.15s}button:hover{filter:brightness(.93);transform:translateY(-1px)}button:disabled{opacity:.65}input,select{width:100%;margin:5px 0 12px}input[type=checkbox]{width:auto;min-height:0}label{font-size:.9rem;font-weight:550}.go{background:var(--green);color:white;border-color:transparent}.row,header,.logo{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{justify-content:space-between;margin-bottom:24px}.logo{font-size:1.22rem;font-weight:750;letter-spacing:-.035em}.logo img{width:42px;border-radius:13px}.card{background:var(--paper);border:1px solid var(--line);border-radius:19px;padding:clamp(16px,2.5vw,28px);min-width:0;box-shadow:0 4px 14px #1c433505;margin-bottom:16px}
@@ -7,6 +7,33 @@ aside{width:244px;position:fixed;inset:0 auto 0 0;padding:30px 18px;display:flex
 @media(max-width:900px){aside{inset:auto 0 0;width:100%;padding:6px 3px calc(6px + env(safe-area-inset-bottom));z-index:3}aside .logo,aside small{display:none}nav{grid-template-columns:repeat(6,1fr);gap:2px}nav button{font-size:.75rem;text-align:center;padding:7px 0}nav svg{display:block;margin:0 auto 3px}main{margin:0;padding:22px 4% 110px}.grid{display:block}.auth{margin:0;display:block;padding:14px}.art{border-radius:22px 22px 0 0;padding:22px;gap:12px}.art svg,.art p{display:none}.auth .card{border-radius:0 0 22px 22px;padding:24px}.art h1{font-size:1.8rem}.metrics{gap:8px}.metrics .card{padding:12px}.metrics b{font-size:1.2rem}header{margin-bottom:14px}}
 @media(max-width:540px){.metrics{grid-template-columns:1fr 1fr}.metrics .hero{grid-column:span 2}.metrics .card{margin-bottom:4px}.metrics{margin-bottom:14px}.metrics .hero b{font-size:2rem}.row{gap:7px}button{padding:9px 11px}header h1{font-size:1.65rem}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.agentbox{border-radius:22px;box-shadow:0 10px 32px #12392d08;overflow:hidden}
+.agentbox .heading{padding-bottom:17px;border-bottom:1px solid var(--line)}
+.agentbox h2{margin:0;font-size:1.16rem;letter-spacing:-.025em}
+.avatar,.mic,.compose button{display:grid;place-items:center;width:46px;height:46px;padding:0;border-radius:16px}
+.avatar{background:#d7f697;color:#103e33}
+.heading select{width:auto;margin:0;font-size:.9rem;padding:7px 10px}
+.chat{padding:10px 0;scrollbar-width:thin}
+.bubble{width:fit-content;max-width:min(88%,660px);padding:13px 18px;line-height:1.55}
+.mine{border-bottom-right-radius:4px}
+.reply{border-bottom-left-radius:4px}
+.intro{font-size:clamp(1.25rem,2.4vw,1.7rem);font-weight:650;letter-spacing:-.04em;padding:30px 0}
+.listen{background:transparent;color:var(--muted);display:inline-flex;align-items:center;gap:6px;font-size:.85rem;padding:3px 0;min-height:34px;border:0}
+.listen svg{width:17px}
+.prompts{gap:7px;margin:12px 0}
+.prompts button{font-size:.9rem;padding:7px 13px;min-height:38px;border:1px solid var(--line);background:var(--paper)}
+.prompts button:hover{background:var(--tint)}
+.compose{border:1px solid var(--line);border-radius:20px;padding:7px;gap:6px}
+.compose:focus-within{box-shadow:0 0 0 3px #68b79433;border-color:#50a888}
+.compose input{border:0;outline:none;min-width:75px;padding:10px}
+.mic{color:inherit;background:var(--tint);border:none}
+.mic.listening{background:#ffdfdc;color:#a92419;box-shadow:0 0 0 4px #ee897750}
+.hint{display:block;margin-top:10px;text-align:center}
+@media(min-width:901px){main{margin-inline-end:auto;padding-top:32px}.agentbox.solo{max-width:990px;margin:auto}.solo .chat{min-height:32vh;max-height:47vh}.solo .intro{padding-top:10vh;text-align:center}}
+@media(max-width:600px){.agentbox .heading{gap:7px}.heading .avatar{display:none}.heading select{font-size:.8rem;max-width:98px}.heading small{font-size:.77rem}.agentbox{padding:14px}.compose button{width:41px;height:41px}.prompts{flex-wrap:nowrap;overflow:auto;scrollbar-width:none}.prompts button{white-space:nowrap}.hint{font-size:.78rem}.chat{max-height:40vh}.heading .listen{display:none}}
+.compose.sending{opacity:.68;cursor:progress}.compose.sending button.go{animation:pulse 1s infinite alternate}@keyframes pulse{to{background:#55a97b}}
+.intro:before{content:"";display:block;width:48px;height:4px;background:#78bf93;border-radius:4px;margin-bottom:14px}
+@media(min-width:901px){.solo .intro:before{margin-inline:auto}.solo .intro{font-size:2rem}}
 </style>
 <body><div id="root"><div class=card>Opening VyaparMitra AI…</div></div><div role=status id=note></div>
 <script>
@@ -25,17 +52,18 @@ function toast(t){note.textContent=t;clearTimeout(timer);timer=setTimeout(()=>no
 async function api(action,body={}){
  if(busy)return
  busy=true
+ if(action==='ask'){document.querySelector('.compose')?.classList.add('sending')}
  const buttons=[...document.querySelectorAll('button')];buttons.forEach(b=>b.disabled=true)
  try{
  const r=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,action,rev:d?.rev}),signal:AbortSignal.timeout(30000)})
  const x=await r.json()
  if(r.status===401||action==='logout'){d=null;page=0;auth(action!=='logout'&&location.pathname==='/register');return}
- if(x.error){toast(x.error);return}
+ if(x.error){toast(x.error);if(r.status===409){busy=false;return api('read')}return}
  if(x.ok){history.replaceState({},'','/dashboard');busy=false;return api('read')}
  d=x;edit='';render()
- if(action!=='read'&&action!=='ask')toast('Saved')
+ if(['stock','sale','paid','credit','profile','confirm','remove'].includes(action))toast(tr('Saved','सेव हुआ','Save ho gaya'))
  }catch{if(!d)root.innerHTML='<div class=card>Connection interrupted. '+btn('Retry','location.reload()')+'</div>';toast('Check connection and refresh before retrying.')}
- finally{busy=false;buttons.forEach(b=>b.disabled=false)}
+ finally{document.querySelector('.compose')?.classList.remove('sending');busy=false;buttons.forEach(b=>b.disabled=false)}
 }
 function auth(reg){
  root.innerHTML=`<div class=auth><div class=art>${brand}<div><h1>Your shop.<br><em>All in one place.</em></h1><p>Track every sale, see what’s running low and follow up on udhaar.</p>
@@ -44,7 +72,7 @@ function auth(reg){
  ${form(reg?'register':'login',(reg?field('Full name','name')+field('Business name','shop'):'')+field('Email','email','email')+field('Password · 8+ characters','password','password','','required minlength=8')+(reg?field('Confirm password','confirm','password'):'<label><input type=checkbox name=remember> Remember me</label>'),reg?'Create account':'Sign in')}
  ${btn(reg?'I already have an account':'Create account','auth('+!reg+')')}</div></div>`
 }
-function go(i){page=i;edit='';render();scrollTo(0,0)}
+function go(i){window.speechSynthesis?.cancel();voice?.abort();page=i;edit='';render();scrollTo(0,0)}
 function render(){
  const low=d.stock.filter(p=>p.qty<=5),today=d.sales.filter(x=>x.date===d.today),balances=new Map()
  d.credit.forEach(x=>balances.set(x.name,(balances.get(x.name)||0)+x.amount))
@@ -58,11 +86,11 @@ function render(){
  if(page===0){
  const days=Array.from({length:7},(_,i)=>new Date(Date.parse(d.today)-(6-i)*86400000).toISOString().slice(0,10))
  const totals=days.map(day=>sum(d.sales.filter(x=>x.date===day)))
- v=`<div class=metrics>${metric("Today’s sales",money(sum(today)),'hero')+metric("Outstanding",money(sum(d.credit)))+metric("Low stock",low.length)}</div>
+ v=`<div class=metrics>${metric(d.goal?"Today · target "+money(d.goal):"Today’s sales",money(sum(today)),'hero')+metric("Outstanding",money(sum(d.credit)))+metric("Low stock",low.length)}</div>
  <div class="row" style="margin-bottom:18px">${btn('+ Record sale','go(3)','go')+btn('Add stock','go(2)')+btn('Ask Saathi','go(1)')}</div>
  <div class=grid>${card('Restock soon',low.map(x=>entry(x.name,'Threshold · 5',x.qty+' left')).join('')||'<p>No low-stock items.</p>')+card('Last 7 days · '+money(totals.reduce((a,b)=>a+b,0)),'<div class=bars>'+days.map((day,i)=>`<div class=bar title="${money(totals[i])}"><i style="height:${3+135*totals[i]/Math.max(1,...totals)}px"></i>${day.slice(-2)}</div>`).join('')+'</div>')}</div>${card('Recent sales',sales(d.sales.slice(0,5)))}`
  }else if(page===1){
- v=card('Ask about your business','<p>Ask about your records in English or Hinglish, or search the shop guides. Avoid sharing personal details.</p><div class=row>'+['Aaj kitni sale hui?','Low stock','Total udhaar','Pricing tips'].map(q=>btn(q,"ask('"+q+"')",'chip')).join('')+'</div><div class=chat>'+d.chat.map(([q,a])=>'<div class="bubble mine">'+esc(q)+'</div><div class=bubble>'+esc(a)+'</div>').join('')+'</div><form class="row compose" data-action=ask><input required name=q maxlength=800 placeholder="Ask Saathi…" aria-label=Question>'+((window.SpeechRecognition||window.webkitSpeechRecognition)?btn('Mic','listen()'):'')+'<button class=go>Send</button></form>')
+ v=panel().replace('card agentbox','card agentbox solo')
  }else if(page===2){
  const p=d.stock.find(x=>x.id===edit)
  v='<div class=grid>'+card(p?'Edit item':'New item',form('stock',field('Product','name','text',p?.name)+field('Quantity','qty','number',p?.qty,'min=0 required')+field('Price (₹)','amount','number',p?p.price/100:'','step=.01 min=.01 required')+field('Unit cost (₹) · optional','cost','number',p?.cost!=null?p.cost/100:'','step=.01 min=0'),p?'Save changes':'Add item')+(p?btn('Cancel','go(2)'):''))+card('Stock · '+money(d.stock.reduce((a,p)=>a+p.price*p.qty,0)),filter+d.stock.map(p=>entry(p.name,p.qty+' in stock',money(p.price),btn('Edit',"edit='"+p.id+"';render();scrollTo(0,0)")+btn('Delete',"removeItem('"+p.id+"')"))).join(''))+'</div>'
@@ -73,27 +101,83 @@ function render(){
  v='<div class=grid>'+card('New entry',form('credit','<label>Type<select name=kind><option value=credit>Give credit</option><option value=paid>Record repayment</option></select></label>'+field('Customer','name','text','','required list=names')+'<datalist id=names>'+[...balances.keys()].map(n=>'<option>'+esc(n)+'</option>').join('')+'</datalist>'+amount(),'Save entry'))+card('Pending · '+money(sum(d.credit)),filter+[...balances].map(([n,b],i)=>entry(n,b?'Due':'Paid',money(b),b?btn('Reminder','remind('+i+')'):'')).join(''))+'</div>'+card('Credit history',d.credit.map(x=>entry(x.name,x.date,money(x.amount))).join(''))
  window.remind=i=>{const [n,b]=[...balances][i];prompt('Copy reminder', 'Namaste '+n+', '+d.shop+' par '+money(b)+' baaki hai. Kripya payment kar dein. Dhanyavaad!')}
  }else v=card(esc(d.email),form('profile',field('Name','name','text',d.name)+field('Shop','shop','text',d.shop)+'<label>Voice language<select name=lang>'+['Hinglish','Hindi','English'].map(l=>'<option '+(l===d.lang?'selected':'')+'>'+l+'</option>').join('')+'</select></label>','Save profile'))+card('VyaparMitra AI','<p>'+credit+'</p>'+btn('Sign out',"api('logout')"))
- root.innerHTML=`<aside>${brand}<nav>${sections.map((t,i)=>btn('<svg width=21 height=21 viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width=1.7><path d="'+paths[i]+'"/></svg>'+(innerWidth<=900?['Home','Saathi','Stock','Sales','Udhaar','Profile'][i]:t),'go('+i+')',page===i?'active':'')).join('')}</nav><small>${credit}</small></aside><main><header><div><small>${esc(d.shop)} · ${d.today}</small><h1>${sections[page]}</h1></div><div class=row>${btn('↻','api(\'read\')')+btn('◐','theme()')}</div></header><section>${v}</section></main>`
+ root.innerHTML=`<aside>${brand}<nav>${sections.map((t,i)=>btn('<svg width=21 height=21 viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width=1.7><path d="'+paths[i]+'"/></svg>'+(innerWidth<=900?['Home','Saathi','Stock','Sales','Udhaar','Profile'][i]:t),'go('+i+')',page===i?'active':'')).join('')}</nav><small>${credit}</small></aside><main><header><div><small>${esc(d.shop)} · ${d.today}</small><h1>${sections[page]}</h1></div><div class=row>${btn('↻','api(\'read\')')+btn('◐','theme()')}</div></header><section>${page!==1&&page!==0?panel():''}${v}${page===0?panel():''}</section></main>`
  const chat=document.querySelector('.chat');if(chat)chat.scrollTop=chat.scrollHeight
 }
 function toggleSale(el){document.querySelector('#inputs').innerHTML=el.value?field('Quantity','qty','number',1,'required min=1'):field('Description','name')+amount()}
 function searchRows(el){el.parentNode.querySelectorAll('.entry').forEach(row=>row.style.display=row.textContent.toLowerCase().includes(el.value.toLowerCase())?'':'none')}
 function removeItem(id){if(confirm('Delete this stock item?'))api('remove',{id})}
-function ask(q){
- let a
- if(/sale|बिक्री/i.test(q))a='Today · '+money(sum(d.sales.filter(x=>x.date===d.today)))
- else if(/low stock|kam stock/i.test(q))a=d.stock.filter(p=>p.qty<=5).map(p=>p.name+' · '+p.qty).join(', ')||'No low stock'
- else if(/total udhaar/i.test(q))a='Pending · '+money(sum(d.credit))
- if(a){d.chat.push([q,a]);render()}else api('ask',{q})
+const ids=['overview','saathi','inventory','sales','udhaar','profile']
+function language(){return localStorage.vmLang||d.lang||'Hinglish'}
+function tr(a,b,c){return language()==='Hindi'?b:language()==='English'?a:c}
+const icon=(path)=>'<svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+path+'"/></svg>'
+const micIcon=icon('M9 5a3 3 0 016 0v7a3 3 0 01-6 0z M5 10v2a7 7 0 0014 0v-2 M12 19v3 M9 22h6')
+const audioIcon=icon('M3 9h4l5-4v14l-5-4H3z M16 8q4 4 0 8 M19 5q7 7 0 14')
+const sendIcon=icon('M12 20V4 M5 11l7-7 7 7')
+let voice,playing=-1
+function speak(i){
+ if(window.VMVoice?.play){window.VMVoice.play(d.chat[i][1],language()==='English'?'en-IN':'hi-IN');return}
+ if(!window.speechSynthesis)return toast('Speech unavailable on this device')
+ const stop=i===playing
+ speechSynthesis.cancel();playing=-1
+ if(stop)return
+ const u=new SpeechSynthesisUtterance(d.chat[i][1].replace(/₹/g,' rupees '))
+ u.lang=language()==='English'?'en-IN':'hi-IN'
+ if(language()==='Hinglish'&&!/[अ-ह]/.test(u.text))u.lang='en-IN'
+ playing=i;u.onend=()=>{if(playing===i)playing=-1};u.onerror=()=>{playing=-1}
+ speechSynthesis.speak(u)
 }
-function listen(){const mic=new (window.SpeechRecognition||window.webkitSpeechRecognition)();mic.lang=d.lang==='English'?'en-IN':'hi-IN';mic.onresult=e=>document.querySelector('[name=q]').value=e.results[0][0].transcript;mic.onerror=()=>toast('Voice unavailable. Type instead.');mic.start()}
+function listen(){
+ if(voice){voice.stop();return}
+ const box=document.querySelector('[name=q]'),bt=document.querySelector('.mic')
+ if(window.VMVoice?.start){window.VMVoice.start(language()==='English'?'en-IN':'hi-IN');return}
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition
+ if(!SR)return toast(tr('Use keyboard dictation on this device.','कीबोर्ड का माइक इस्तेमाल करें।','Keyboard ka mic use karo.'))
+ const r=voice=new SR()
+ r.lang=language()==='English'?'en-IN':'hi-IN'
+ r.onstart=()=>bt.classList.add('listening')
+ r.onresult=e=>{box.value=e.results[0][0].transcript;box.focus()}
+ r.onerror=()=>toast('Mic unavailable · Check microphone permissions')
+ r.onend=()=>{voice=null;bt.classList.remove('listening')}
+ try{r.start()}catch{r.onend()}
+}
+window.receiveVoice=t=>{const box=document.querySelector('[name=q]');if(box){box.value=t;box.focus()}}
+function draft(el){const box=document.querySelector('[name=q]');box.value=el.innerText;box.focus()}
+function panel(){
+ const agent=ids[page]
+ const title=[tr('Daily briefing','आज की रिपोर्ट','Aaj ka hisaab'),'AI Saathi',tr('Stock assistant','स्टॉक सहायक','Stock Saathi'),tr('Sales assistant','बिक्री सहायक','Sales Saathi'),tr('Credit assistant','उधार सहायक','Udhaar Saathi'),tr('Shop assistant','दुकान सहायक','Shop Saathi')][page]
+ const samples=[
+ ['Summary','Low stock','Total udhaar','Target 5000'],
+ ['Summary','New Tea 10 25','Sell 2 Tea','Rahul ko 200 udhaar','Pricing tips'],
+ ['Stock','New Tea 10 25','Add 5 Tea','Price Tea 30','Delete Tea'],
+ ['Sales','Sell 2 Tea','Sale 500','Undo last sale'],
+ ['Total udhaar','Credit Rahul 200','Paid Rahul 100'],
+ ['Profile','Rename shop to Naga Electricals']
+ ]
+ const hi=[['हिसाब','कम स्टॉक','कुल उधार','लक्ष्य 5000'],['हिसाब','नया चाय 10 25','बेचो 2 चाय','राहुल को 200 उधार','मूल्य'],['स्टॉक','नया चाय 10 25','जोड़ो 5 चाय','दाम चाय 30','हटाओ चाय'],['बिक्री','बेचो 2 चाय','बिक्री 500','पिछली बिक्री रद्द करो'],['कुल उधार','राहुल को 200 उधार','राहुल ने 100 दिए'],['प्रोफाइल','दुकान का नाम नागा इलेक्ट्रिकल्स']]
+ if(language()==='Hinglish'){samples[1][0]='Aaj kitni sale hui?';samples[3][1]='2 Tea beche';samples[4][1]='Rahul ko 200 udhaar';samples[4][2]='Rahul ne 100 wapas diye'}
+ const messages=d.chat.map(([q,a,role,id],i)=>{
+ if((role||'saathi')!==agent)return ''
+ const pending=id&&id===d.pending?.id
+ return (q?'<div class="bubble mine">'+esc(q)+'</div>':'')+'<div class="bubble reply">'+esc(a)+'<div class=row>'+btn(audioIcon+tr('Listen / Stop','सुनें / रोकें','Suno / Stop'),'speak('+i+')','listen')+(pending?btn(tr('Confirm','पुष्टि करें','Save karo'),"resolvePlan('confirm')",'go')+btn(tr('Cancel','रद्द','Cancel'),"resolvePlan('cancel')"):id?'<small>Preview</small>':'')+'</div></div>'
+ }).join('')
+ return `<div class="card agentbox"><div class="row heading"><div class=avatar>${icon(paths[page])}</div><div style="flex:1"><h2>${title}</h2><small>${page===0?tr('Reports & targets','रिपोर्ट और लक्ष्य','Reports aur target'):page===1?tr('All six workspaces','सभी छह अनुभाग','Saare sections'):sections[page]+' agent'} · ${d.ai?'IBM configured':'Shop tools'}</small></div><select aria-label="Agent language" onchange="localStorage.vmLang=this.value;render()">${['Hinglish','English','Hindi'].map(l=>'<option '+(l===language()?'selected':'')+'>'+l+'</option>').join('')}</select>${messages?btn(tr('Clear','हटाएँ','Clear'),"if(confirm('Clear chat history?'))api('forget',{agent:ids[page]})",'listen'):''}</div>
+ <div class=chat aria-live=polite>${messages||'<div class=intro>'+tr('What would you like to check?','क्या जानना चाहते हैं?','Aaj kya check karein?')+'</div>'}</div>
+ <div class="row prompts">${(language()==='Hindi'?hi:samples)[page].map(t=>btn(t,'draft(this)','chip')).join('')}</div>
+ <form data-action=ask class="row compose"><input name=q required maxlength=800 autocomplete=off aria-label="Agent message" placeholder="${tr('Ask or enter a command…','लिखें या बोलें…','Likho ya bolo…')}"><button type=button class=mic title="Microphone" aria-label="Microphone" onclick="listen()">${micIcon}</button><button class=go title="Send" aria-label="Send">${sendIcon}</button></form>
+ <small class=hint>${page===0?tr('Try Target 5000 to set your daily goal.','लक्ष्य सेट करने के लिए लक्ष्य 5000 लिखें।','Daily goal set karne ke liye Target 5000 likho.'):tr('Review each change before saving.','सेव करने से पहले बदलाव जाँचें।','Save se pehle details check karo.')}</small></div>`
+}
+function ask(q){if(!q)return;api('ask',{q,agent:ids[page],lang:language()})}
+function resolvePlan(action){api(action,{id:d.pending.id,agent:ids[page]})}
+document.addEventListener('contextmenu',e=>e.preventDefault())
+document.addEventListener('keydown',e=>{if(e.key==='F12')e.preventDefault()},true)
 function csv(){const rows=d.sales.map(x=>[x.date,'"'+(/^\s*[=+@-]/.test(x.name)?"'":"")+x.name.replaceAll('"','""')+'"',x.qty,x.amount/100].join(','));const a=document.createElement('a');a.download='sales.csv';a.href=URL.createObjectURL(new Blob(['\ufeffDate,Item,Units,INR\r\n'+rows.join('\r\n')],{type:'text/csv'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
 function theme(){localStorage.vmDark=document.body.classList.toggle('dark')?'1':''}
 document.body.classList.toggle('dark',!!localStorage.vmDark)
 document.onsubmit=e=>{
  e.preventDefault()
  const b=Object.fromEntries(new FormData(e.target)),action=b.kind||e.target.dataset.action
- if(action==='ask')return ask(b.q)
+ if(action==='ask')return ask(b.q.trim())
  if(action==='stock')b.id=edit
  if(b.qty)b.qty=Number(b.qty)
  for(const k of ['amount','cost'])if(k in b)b[k]=b[k]?Math.round(Number(b[k])*100):null

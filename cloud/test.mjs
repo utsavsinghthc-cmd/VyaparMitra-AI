@@ -5,9 +5,9 @@ import worker from './dist/server/index.js'
 const db=new DatabaseSync(':memory:')
 db.exec(readFileSync('drizzle/0000_store.sql','utf8'))
 const DB={prepare:q=>({bind:(...v)=>({first:()=>db.prepare(q).get(...v),run:()=>({meta:db.prepare(q).run(...v)})}),all:()=>db.prepare(q).all()}),batch:arr=>arr.map(s=>s.run())}
-let cookie='',rev
+let cookie='',rev,config={}
 async function post(action,b={},status=200){
- const r=await worker.fetch(new Request('https://vm.test/api',{method:'POST',headers:{cookie,origin:'https://vm.test','content-type':'application/json'},body:JSON.stringify({action,rev,...b})}),{DB})
+ const r=await worker.fetch(new Request('https://vm.test/api',{method:'POST',headers:{cookie,origin:'https://vm.test','content-type':'application/json'},body:JSON.stringify({action,rev,...b})}),{DB,...config})
  const x=await r.json()
  assert.equal(r.status,status,JSON.stringify(x))
  if(r.headers.has('set-cookie'))cookie=r.headers.get('set-cookie').split(';')[0]
@@ -32,3 +32,50 @@ assert.equal((await post('read')).stock.length,0)
 await post('login',user)
 assert.equal((await post('read')).shop,'New')
 console.log('Workspace checks passed')
+const ask=(agent,q)=>post('ask',{agent,q})
+const preview=await ask('inventory','Add 5 Tea')
+assert.equal(preview.stock[0].qty,8)
+assert.ok(preview.pending)
+const id=preview.pending.id
+await post('confirm',{agent:'sales',id},409)
+assert.equal((await post('confirm',{agent:'inventory',id})).stock[0].qty,13)
+await post('confirm',{agent:'inventory',id},409)
+assert.equal((await ask('overview','Delete Tea')).pending,null)
+assert.equal((await ask('sales','Credit Rahul 200')).pending,null)
+for(const [agent,q] of [['saathi','Rahul ko 200 udhaar'],['udhaar','Rahul ne 100 wapas diye'],['sales','बेचो २ Tea'],['saathi','नया चाय १० २५'],['profile','दुकान का नाम नागा']]){
+ const r=await ask(agent,q);assert.ok(r.pending,q);await post('confirm',{agent,id:r.pending.id})
+}
+const state=await post('read')
+assert.equal(state.shop,'नागा')
+assert.equal(state.stock[0].qty,11)
+assert.equal(state.credit[0].amount,-10000)
+assert.equal(state.stock[1].price,2500)
+assert.equal(state.credit[0].name,'Rahul')
+const del=await ask('inventory','Delete Tea')
+assert.equal((await post('cancel',del.pending)).stock.length,2)
+console.log('Agent roles, confirmations, Hindi and Hinglish passed')
+for (const [agent,q] of [['overview','लक्ष्य ५०००'],['inventory','Price Tea 30'],['sales','Undo last sale']]){
+ const p=await ask(agent,q);assert.ok(p.pending,q);await post('confirm',p.pending)
+}
+const updated=await post('read')
+assert.equal(updated.goal,500000)
+assert.equal(updated.stock[0].price,3000)
+assert.equal(updated.stock[0].qty,13)
+assert.equal(updated.reversals.length,1)
+assert.match((await ask('udhaar','Rahul ka udhaar')).chat.at(-1)[1],/Rahul.*100/)
+assert.ok(!(await ask('sales','Delete Tea')).pending)
+console.log('Target, pricing, repayment lookup and reversal passed')
+const orig=globalThis.fetch
+let sent
+globalThis.fetch=async (url,req)=>{
+ if(url.includes('/identity/token'))return Response.json({access_token:'test'})
+ sent=JSON.parse(req.body)
+ return Response.json({choices:[{message:{content:'Mock response'}}]})
+}
+config={WATSONX_API_KEY:'test',WATSONX_PROJECT_ID:'test'}
+const response=await post('ask',{agent:'saathi',q:'Pricing tips',lang:'Hindi'})
+assert.equal(sent.model_id,'meta-llama/llama-3-3-70b-instruct')
+assert.match(sent.messages[0].content,/Hindi/)
+assert.match(response.chat.at(-1)[1],/Mock response/)
+globalThis.fetch=orig
+console.log('Mocked watsonx chat passed')
