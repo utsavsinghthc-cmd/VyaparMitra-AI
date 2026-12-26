@@ -9,6 +9,39 @@ import android.net.Uri;
 
 public class Main extends Activity {
  private WebView web;
+ private android.speech.tts.TextToSpeech speaker;
+ private boolean ready;
+ private boolean trusted(){return web.getUrl()!=null&&web.getUrl().startsWith(HOME+"/");}
+ private void unavailable(){Toast.makeText(this,"Voice unavailable. Check your speech settings.",Toast.LENGTH_LONG).show();}
+ public class Voice {
+  @JavascriptInterface public void start(String lang){
+   runOnUiThread(()->{
+    if(!trusted())return;
+    Intent i=new Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+    i.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL,"free_form");
+    i.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE,lang);
+    try{startActivityForResult(i,30);}catch(Exception e){unavailable();}
+   });
+  }
+  @JavascriptInterface public void play(String text,String lang){
+   runOnUiThread(()->{
+    if(!trusted()||!ready){unavailable();return;}
+    if(speaker.isSpeaking()){speaker.stop();return;}
+    if(speaker.setLanguage(java.util.Locale.forLanguageTag(lang))<0){unavailable();return;}
+    speaker.speak(text.substring(0,Math.min(text.length(),3500)),0,null,"agent");
+   });
+  }
+ }
+ protected void onActivityResult(int r,int code,Intent i){
+  super.onActivityResult(r,code,i);
+  if(r==30&&code==RESULT_OK&&i!=null&&trusted()){
+   java.util.ArrayList<String> words=i.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS);
+   if(words!=null&&!words.isEmpty())web.evaluateJavascript("window.receiveVoice("+org.json.JSONObject.quote(words.get(0))+")",null);
+  }
+ }
+ protected void onPause(){if(speaker!=null)speaker.stop();super.onPause();}
+ protected void onDestroy(){if(speaker!=null)speaker.shutdown();super.onDestroy();}
+
  private static final String HOME="https://vyaparmitra-ai.rightghost65536.chatgpt.site";
  public void onCreate(Bundle state){
   super.onCreate(state);
@@ -26,6 +59,8 @@ public class Main extends Activity {
   web.getSettings().setDomStorageEnabled(true);
   web.getSettings().setAllowFileAccess(false);
   web.getSettings().setAllowContentAccess(false);
+  speaker=new android.speech.tts.TextToSpeech(this,status->ready=status==0);
+  web.addJavascriptInterface(new Voice(),"VMVoice");
   web.setWebChromeClient(new WebChromeClient());
   web.setWebViewClient(new WebViewClient(){
    public boolean shouldOverrideUrlLoading(WebView w,WebResourceRequest r){

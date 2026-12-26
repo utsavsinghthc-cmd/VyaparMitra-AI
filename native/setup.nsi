@@ -5,11 +5,11 @@ Icon "icon.ico"
 InstallDir "$LOCALAPPDATA\Programs\VyaparMitra AI"
 RequestExecutionLevel user
 SetCompressor zlib
-VIProductVersion 2.0.0.0
+VIProductVersion 2.1.0.0
 VIAddVersionKey "ProductName" "VyaparMitra AI"
 VIAddVersionKey "CompanyName" "Utsav Singh"
 VIAddVersionKey "FileDescription" "VyaparMitra AI Setup"
-VIAddVersionKey "FileVersion" "2.0.0"
+VIAddVersionKey "FileVersion" "2.1.0"
 VIAddVersionKey "LegalCopyright" "Utsav Singh"
 Page instfiles
 UninstPage uninstConfirm
