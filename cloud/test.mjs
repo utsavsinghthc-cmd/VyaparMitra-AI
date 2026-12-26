@@ -204,3 +204,56 @@ for(const path of ['/','/dashboard','/login','/register']){
  }else assert.ok(html.includes("api('read')")&&!html.includes('Download EXE'))
 }
 console.log('Download homepage and direct app routes passed')
+
+db.exec('delete from limits')
+await post('register',{...user,email:'voice@test.example'})
+await post('read')
+await post('stock',{name:'Tea',amount:1000,qty:12})
+await post('stock',{name:'Maggi',amount:1000,qty:6})
+async function voiceSave(q){
+ const res=await ask('saathi',q)
+ assert.ok(res.pending,q+' '+res.chat.at(-1)[1])
+ return post('confirm',res.pending)
+}
+const screenshot=await voiceSave('हाँ भाई यह मैगी बिक गई है और इसकी कीमत ₹10')
+assert.equal(screenshot.stock[1].qty,5)
+assert.equal(screenshot.sales[0].amount,1000)
+let totalDebt=0,count=12
+for(const [n,amt] of [['बीस',20],['तीस',30],['चालीस',40],['पचास',50],['सौ',100],['एक सौ पच्चीस',125],['१७३',173]]){
+ const r=await voiceSave('भाई मैंने दस रुपए की चाय बेची है और नमो को '+n+' रुपए का उधार दिया है। अपडेट कर दो')
+ assert.equal(r.stock[0].qty,--count)
+ assert.equal(r.sales[0].amount,1000)
+ assert.equal(r.credit[0].name,'नमो')
+ totalDebt+=amt*100
+ assert.equal(r.credit.reduce((a,c)=>a+c.amount,0),totalDebt)
+}
+const xyz=await voiceSave('दस रुपए का मैंने X- डैश बेचा।')
+assert.equal(xyz.sales[0].name,'X- डैश')
+assert.equal(xyz.sales[0].product,null)
+assert.equal(xyz.stock[0].qty,count)
+for(const [q,name,amount] of [['मैंने ७३ रुपये की ABC बल्ब बेची।','ABC बल्ब',7300],['Bhai maine dus rupaye ki chai bechi aur Namo ko tees ka udhaar diya','Tea',1000],['I sold blue pencils for 87.50 rupees','blue pencils',8750],['मैंने चाय दस रुपये में बेची','Tea',1000]]){
+ const v=await ask('saathi',q)
+ assert.ok(v.pending,q+' '+v.chat.at(-1)[1])
+ const r=await post('confirm',v.pending)
+ assert.equal(r.sales[0].name,name)
+ assert.equal(r.sales[0].amount,amount)
+}
+for(const q of ['दस की चाय नहीं बेची','चाय बेची दस या बीस रुपये','मैंने दस रुपये की चाय बेची और नमो को बीस या तीस उधार दिया','अगर मैंने दस की चाय बेची तो क्या होगा?']){
+ assert.equal((await ask('saathi',q)).pending,null,q)
+}
+console.log('Voice entries, unknown products, names and variable amounts passed')
+const noPrice=await ask('saathi','मैंने XYZ बेचा और राजू को सौ का उधार दिया')
+assert.equal(noPrice.pending,null)
+const priced=await voiceSave('पैंतीस रुपए')
+assert.equal(priced.sales[0].name,'XYZ')
+assert.equal(priced.sales[0].amount,3500)
+assert.equal(priced.credit[0].name,'राजू')
+assert.equal(priced.credit[0].amount,10000)
+console.log('Missing sale price follow-up preserved the separate credit')
+db.exec('delete from limits')
+const byCount=await voiceSave('मैंने दो मैगी बेची')
+assert.equal(byCount.sales[0].amount,2000)
+assert.equal(byCount.stock[1].qty,3)
+const byPrice=await voiceSave('मैंने तीस रुपए चाय बेची')
+assert.equal(byPrice.sales[0].amount,3000)
+assert.equal(byPrice.stock[0].qty,count-5)
