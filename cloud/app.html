@@ -61,6 +61,8 @@ async function api(action,body={}){
  if(x.error){toast(x.error);if(r.status===409){busy=false;return api('read')}return}
  if(x.ok){history.replaceState({},'','/dashboard');busy=false;return api('read')}
  d=x;edit='';render()
+ if(action==='connectIBM')toast('IBM test passed · Connected')
+ if(action==='disconnectIBM')toast('IBM disconnected')
  if(['stock','sale','paid','credit','profile','confirm','remove'].includes(action))toast(tr('Saved','सेव हुआ','Save ho gaya'))
  }catch{if(!d)root.innerHTML='<div class=card>Connection interrupted. '+btn('Retry','location.reload()')+'</div>';toast('Check connection and refresh before retrying.')}
  finally{document.querySelector('.compose')?.classList.remove('sending');busy=false;buttons.forEach(b=>b.disabled=false)}
@@ -100,7 +102,12 @@ function render(){
  }else if(page===4){
  v='<div class=grid>'+card('New entry',form('credit','<label>Type<select name=kind><option value=credit>Give credit</option><option value=paid>Record repayment</option></select></label>'+field('Customer','name','text','','required list=names')+'<datalist id=names>'+[...balances.keys()].map(n=>'<option>'+esc(n)+'</option>').join('')+'</datalist>'+amount(),'Save entry'))+card('Pending · '+money(sum(d.credit)),filter+[...balances].map(([n,b],i)=>entry(n,b?'Due':'Paid',money(b),b?btn('Reminder','remind('+i+')'):'')).join(''))+'</div>'+card('Credit history',d.credit.map(x=>entry(x.name,x.date,money(x.amount))).join(''))
  window.remind=i=>{const [n,b]=[...balances][i];prompt('Copy reminder', 'Namaste '+n+', '+d.shop+' par '+money(b)+' baaki hai. Kripya payment kar dein. Dhanyavaad!')}
- }else v=card(esc(d.email),form('profile',field('Name','name','text',d.name)+field('Shop','shop','text',d.shop)+'<label>Voice language<select name=lang>'+['Hinglish','Hindi','English'].map(l=>'<option '+(l===d.lang?'selected':'')+'>'+l+'</option>').join('')+'</select></label>','Save profile'))+card('VyaparMitra AI','<p>'+credit+'</p>'+btn('Sign out',"api('logout')"))
+ }else v=card('IBM watsonx · Meta Llama 3.3',d.connected?
+ '<p>Connected for this shop · All six agents</p>'+btn('Disconnect IBM',"if(confirm('Remove IBM credentials for this shop?'))api('disconnectIBM')"):
+ form('connectIBM',`<p>Use a dedicated IBM service key with only this project’s access. Saved encrypted for this shop. AI questions and relevant shop totals go to IBM. IBM usage may cost money.</p>
+ <label>Project region<select required name="region"><option value="">Select your IBM region</option><option value="au-syd">Sydney</option><option value="us-south">Dallas</option><option value="eu-de">Frankfurt</option><option value="eu-gb">London</option><option value="jp-tok">Tokyo</option><option value="ca-tor">Toronto</option></select></label>
+ <label>Project ID<input name="project" required maxlength="36" autocomplete="off" placeholder="Project UUID"></label>
+ <label>IBM Cloud API key<input required name="ibmKey" type="password" autocomplete="new-password" maxlength="256"></label><small>Sends one test request before saving. Requires a linked watsonx.ai Runtime and Llama 3.3 70B in your region.</small>`,'Test & Connect'))+card(esc(d.email),form('profile',field('Name','name','text',d.name)+field('Shop','shop','text',d.shop)+'<label>Voice language<select name=lang>'+['Hinglish','Hindi','English'].map(l=>'<option '+(l===d.lang?'selected':'')+'>'+l+'</option>').join('')+'</select></label>','Save profile'))+card('VyaparMitra AI','<p>'+credit+'</p>'+btn('Sign out',"api('logout')"))
  root.innerHTML=`<aside>${brand}<nav>${sections.map((t,i)=>btn('<svg width=21 height=21 viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width=1.7><path d="'+paths[i]+'"/></svg>'+(innerWidth<=900?['Home','Saathi','Stock','Sales','Udhaar','Profile'][i]:t),'go('+i+')',page===i?'active':'')).join('')}</nav><small>${credit}</small></aside><main><header><div><small>${esc(d.shop)} · ${d.today}</small><h1>${sections[page]}</h1></div><div class=row>${btn('↻','api(\'read\')')+btn('◐','theme()')}</div></header><section>${page!==1&&page!==0?panel():''}${v}${page===0?panel():''}</section></main>`
  const chat=document.querySelector('.chat');if(chat)chat.scrollTop=chat.scrollHeight
 }
@@ -178,6 +185,7 @@ document.onsubmit=e=>{
  e.preventDefault()
  const b=Object.fromEntries(new FormData(e.target)),action=b.kind||e.target.dataset.action
  if(action==='ask')return ask(b.q.trim())
+ if(action==='connectIBM')e.target.elements.ibmKey.value=''
  if(action==='stock')b.id=edit
  if(b.qty)b.qty=Number(b.qty)
  for(const k of ['amount','cost'])if(k in b)b[k]=b[k]?Math.round(Number(b[k])*100):null

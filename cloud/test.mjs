@@ -79,3 +79,43 @@ assert.match(sent.messages[0].content,/Hindi/)
 assert.match(response.chat.at(-1)[1],/Mock response/)
 globalThis.fetch=orig
 console.log('Mocked watsonx chat passed')
+config={VM_WX_VAULT:Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString('base64')}
+db.exec('delete from limits')
+const params={ibmKey:'isolated-test-fixture',region:'us-south',project:crypto.randomUUID()}
+let answer='OK'
+globalThis.fetch=async(url,req)=>{
+ if(url.startsWith('https://iam.cloud.ibm.com/')){
+  assert.equal(req.body.get('apikey'),params.ibmKey)
+  return Response.json({access_token:'test'})
+ }
+ assert.ok(url.startsWith('https://us-south.ml.cloud.ibm.com/'))
+ sent=JSON.parse(req.body)
+ assert.equal(sent.project_id,params.project)
+ return Response.json({choices:[{message:{content:answer}}]})
+}
+await post('connectIBM',{...params,region:'bad'},400)
+const connected=await post('connectIBM',params)
+assert.equal(connected.connected,true)
+assert.ok(!('wx' in connected))
+assert.ok(!db.prepare('select data from stores').get().data.includes(params.ibmKey))
+answer='Advice'
+for(const agent of ['saathi','inventory','overview','profile','sales','udhaar']){
+ const data=await post('ask',{agent,q:'Please guide me',lang:'English'})
+ assert.ok(sent.messages[0].content.includes('VyaparMitra '+agent))
+ assert.match(data.chat.at(-1)[1],/Advice/)
+ assert.ok(!('wx' in data))
+}
+answer='CMD: Sale 120'
+const before=await post('read')
+const blocked=await post('ask',{agent:'inventory',q:'please log 120'})
+assert.ok(!blocked.pending)
+const proposed=await post('ask',{agent:'sales',q:'please log 120'})
+assert.ok(proposed.pending)
+assert.deepEqual(proposed.sales,before.sales)
+await post('cancel',{id:proposed.pending.id,agent:'sales'})
+globalThis.fetch=async()=>Response.json({},{status:403})
+await post('connectIBM',params,422)
+assert.ok((await post('read')).connected)
+assert.equal((await post('disconnectIBM')).connected,false)
+globalThis.fetch=orig
+console.log('Shop IBM connection, encryption, six roles, preview and disconnect passed')
