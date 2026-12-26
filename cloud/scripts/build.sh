@@ -12,6 +12,7 @@ cp "$project_root/.openai/hosting.json" "$dist_root/.openai/hosting.json"
 echo "Built $dist_root"
 mkdir -p dist/drizzle
 cp -R drizzle/* dist/drizzle/
+cat worker/agents.js >> dist/server/index.js
 python3 embed.py
 node --check dist/client.js
 rm dist/client.js
