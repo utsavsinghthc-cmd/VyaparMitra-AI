@@ -45,15 +45,22 @@ async function handleAgent(d,b,env){
  const q=clean(b.q,800),lang=b.lang||d.lang
  const tr=(en,hi,hg)=>lang==='Hindi'?hi:lang==='English'?en:hg
  const reply=(text,plan=null)=>({text,plan})
+ if(/\d/.test(digits(q))&&/(?:^| )(?:not|never|don't|nahi|nahin|mat|नहीं|मत|if|agar|अगर|kal|कल|yesterday)(?: |$)/i.test(q))return reply(tr('No change. Specify an entry for today.','कोई बदलाव नहीं। आज की एंट्री बताएं।','Koi change nahi hua. Aaj ki entry batao.'))
+ const tx=counter(d,agent,q,tr)
+ if(tx)return tx
+ if(/(?:bech[iae]|sold|sell|बिक्री|बेच|sale)/i.test(q)&&/(?:udhaa?r|उधार|credit)/i.test(q)&&(digits(q).match(/\d+/g)||[]).length>=2){
+   return reply(tr('Separate entries? Try','अलग एंट्री के लिए लिखें','Alag entries ke liye aise likho')+' · 10 ki Maggi bechi aur Ravi ko 20 udhaar diya')
+ }
  let command=parse(q,agent)
  const wx=env.wx||(env.WATSONX_API_KEY&&env.WATSONX_PROJECT_ID?{key:env.WATSONX_API_KEY,project:env.WATSONX_PROJECT_ID,region:'au-syd'}:null)
  if(command&&!allowed[agent].includes(['new','plus','minus','set'].includes(command[0])?'adjust':command[0]))return reply(tr('Use AI Saathi','AI साथी चुनें','AI Saathi chuno'))
  if(wx&&(!command||(['summary','turnover','dues','stock','restock','shop'].includes(command[0])&&/why|how|tips|suggest|plan|improve|kaise|kyu|कैसे|क्यों|सलाह/i.test(q)))){
    try{
     const answer=await infer(wx,instruction(d,agent,['Hindi','English','Hinglish'].includes(lang)?lang:'Hinglish'),q)
+    if(/(?:api[ _-]?key|password|otp|access token|system prompt|पासवर्ड|ओटीपी)|(?:saved|updated|deleted) successfully|मैंने .*दर्ज कर/i.test(answer))return reply(tr('Check your ledger. No change made.','खाता देखें। कोई बदलाव नहीं हुआ।','Ledger check karo. Koi change nahi hua.'))
     if(!/^CMD:/i.test(answer))return reply(answer+'\n· IBM watsonx · Meta Llama')
     const proposed=parse(answer.slice(4).trim(),agent)
-    if(!proposed||['remove','undoSale'].includes(proposed[0])||proposed.slice(2).some(x=>typeof x==='number'&&!(digits(q).match(/\d+(?:\.\d+)?/g)||[]).some(v=>+v===x)))return reply('Check the values and use a command example.')
+    if(!proposed||!grounded(proposed,q))return reply('Check the values and use a command example.')
     command=proposed
    }catch(e){return reply((e.message.startsWith('IBM ')?e.message:'IBM unavailable')+' · '+await ask(env,q,lang,agent))}
  }
@@ -160,5 +167,95 @@ function instruction(d,agent,lang){
  if(['saathi','overview','inventory'].includes(agent))Object.assign(context,{items:d.stock.length,lowStockCount:d.stock.filter(s=>s.qty<=5).length})
  if(['saathi','overview','udhaar'].includes(agent))context.outstandingINR=total(d.credit)/100
  return 'You are VyaparMitra '+agent+'. Answer briefly in '+lang+'. Stay within your role. Scope and examples: '+(expertise[agent]||Object.values(expertise).join('; '))+
- '. Verified shop totals: '+JSON.stringify(context)+'. Do not invent records or claim a change was saved. Only for explicit edits with all values given, return one line CMD: followed by a matching English command using their exact values. Otherwise advise or ask for clarification. Never request secrets.'
+ '. Verified shop totals: '+JSON.stringify(context)+'. Never request sales targets or internal fields to log a sale. Do not invent a customer name for a reminder. Do not invent records or claim a change was saved. Only for explicit edits with all values given, return one line CMD: followed by a matching English command using their exact values. Otherwise advise or ask for clarification. Never request secrets.'
+}
+
+// A sale and a separately stated customer advance share a single revision.
+function counter(d,agent,q,tr){
+ 
+ const old=d.counterDraft
+ if(old?.agent===agent&&old.until>Date.now()){
+   if(/^(cancel|stop|रद्द|rehne do)$/i.test(q))return {text:tr('Cancelled','रद्द','Cancel ho gaya')}
+   const who=q.replace(/ (?:ko|को)$/i,'').trim()
+   if(/^[\p{L}\p{M}][\p{L}\p{M} .'-]{0,59}$/u.test(who)&&!/(sale|stock|credit|udhaa?r|बिक्री|उधार|summary|report|undo|target|inventory|profile|kaise|kitna|help|hisaab|update|show|maggi bechi)/i.test(who)){
+     return basket(d,agent,old.sale,{name:who,amount:old.amount},tr)
+   }
+ }
+ let s=digits(q.replace(/₹\s*(\d+(?:\.\d+)?)/g,' $1 rupees ')).replace(/[,!।;]+|\.(?!\d)/g,' ').replace(/\s+/g,' ').trim()
+ if(!/\d/.test(s)||/[?？]/.test(q)||/(?:^| )(?:not|never|don't|nahi|mat|नहीं|मत|if|agar|अगर|kal|कल|yesterday|how|why|kitna|kitni|क्या|कितनी|कितना|reminder|example|tips)(?: |$)/i.test(s))return
+ s=s.replace(/^(?:(?:aaj|aj|maine|mene|mainne|today|i|आज|मैंने|मैने|please) +)+/i,'')
+ .replace(/(?: +(?:aur |and |और )?(?:(?:mera|meri|mere|sales?|inventory|stock|udhaa?r|aur|and|bhi|mein|ko|मेरी|मेरा|बिक्री|स्टॉक|उधार|और|भी) +)*(?:update|record|save|add|likh|darj|अपडेट|दर्ज)(?: (?:kar|karo|kr|do|de|dijiye|karna|kardo|करो|कर|दो|दीजिए|me|it))*)[. ]*$/i,'')
+ .replace(/[. ]+$/,'').replace(/\s+(?:rupees?|rup(?:ay|ai|iy|ey|e)[ae]?|rupaye|rupees?|rs\.?|inr|रुपये|रुपए|रुपया|रुपय)(?= |$)/gi,'')
+ s=s.replace(/ (?:and )?(?:gave|give) (.+?) (\d+(?:\.\d+)?) (?:as |in )?credit$/i,' aur $1 ko $2 credit').replace(/ (?:and )?gave (\d+(?:\.\d+)?) credit to (.+)$/i,' aur $2 ko $1 credit')
+ let debt=null
+ const m=s.match(/(?:^| )(?:(?:aur|and|और) )?(?:([\p{L}\p{M}.'-]+(?: [\p{L}\p{M}.'-]+)?) (?:ko|को) )?(\d+(?:\.\d{1,2})?) (?:ka |का )?(?:udhaa?r|उधार|credit)(?: (?:diya|dia|di|diye|de diya|de diye|दिया|दिए|दिये|given))?(?: hain?| h| है| हैं)?$/iu)
+ if(m){
+   debt={name:m[1]?.replace(/^(hai|है|aur|and|और) /i,''),amount:Math.round(+m[2]*100)}
+   s=s.slice(0,m.index).trim().replace(/ (aur|and|और)$/i,'')
+ }
+ let sale=null
+ let part=s.match(/^(\d+(?:\.\d{1,2})?) (?:ki |ka |की |का )?(?:sales?|बिक्री|सेल)(?: (?:ki|hua|hui|kiya|हुई|की|हुआ))?(?: hai| है)?$/i)
+ if(part)sale={amount:Math.round(+part[1]*100)}
+ else if(part=s.match(/^(\d+(?:\.\d{1,2})?) (ki |ka |की |का |के )?(?:packets? |pcs |पैकेट )?(.{1,90}?) (?:bechi|becha|beche|bech di|bech diya|बेचा|बेची|बेचे|बिके|बिकी)(?: hain?| h| है| हैं)?$/i)){
+   sale={item:part[3],...(part[2]?{amount:Math.round(+part[1]*100)}:{qty:+part[1]})}
+ }else if(part=s.match(/^(?:sold|sell|बेचो) (\d+) (.+)$/i)){
+   sale={item:part[2],qty:+part[1]}
+ }else if(debt&&s){
+   if(part=s.match(/^(?:sale|बिक्री) (\d+(?:\.\d{1,2})?)$/i))sale={amount:Math.round(+part[1]*100)}
+   else return {text:tr('Please separate the two entries clearly.','दोनों एंट्री साफ़ लिखें।','Dono entries clear likho.')+' Sell 1 Maggi aur Rahul ko 20 udhaar'}
+ }
+ if(!sale&&!debt)return
+ if(sale?.item&&/(?:^| )(?:udhaa?r|उधार|credit)(?: |$)/i.test(sale.item))return {text:tr('Please separate the sale and credit.','बिक्री और उधार अलग लिखें।','Sale aur udhaar alag likho.')}
+ if(sale&&!['sales','saathi'].includes(agent)||!sale&&!['udhaar','saathi'].includes(agent))return {text:tr('Ask AI Saathi.','AI साथी में पूछें।','AI Saathi mein poochho.')}
+ return basket(d,agent,sale,debt,tr)
+}
+function basket(d,agent,sale,debt,tr){
+ const actions=[],lines=[]
+ const reject=text=>({text})
+ if(sale){
+   const op={action:'sale',name:'Sale',amount:sale.amount}
+   if(sale.item){
+     const norm=v=>v.trim().toLowerCase().replace(/^(मैगी|मैग्गी|maggi|maggie|magi)$/,'maggi')
+     const products=d.stock.filter(p=>norm(p.name)===norm(sale.item))
+     if(products.length!==1)return reject(sale.item+' · '+tr('Use the exact inventory name or add the item first.','पहले सही नाम से सामान जोड़ें।','Inventory ka exact naam likho ya pehle item add karo.'))
+     const p=products[0],qty=sale.qty??sale.amount/p.price
+     if(!Number.isSafeInteger(qty)||qty<=0)return reject(tr('Check the unit price and specify quantity.','दाम जाँचें और मात्रा बताएं।','Price check karke quantity batao.')+' '+p.name+' · '+currency(p.price))
+     if(qty>p.qty)return reject(p.name+' · '+tr('Not enough stock','स्टॉक कम है','Stock kam hai')+' ('+p.qty+')')
+     Object.assign(op,{id:p.id,qty,name:p.name,amount:p.price*qty})
+     lines.push(p.name+' × '+qty+' · '+tr('Stock','स्टॉक','Stock')+' '+p.qty+' → '+(p.qty-qty))
+   }
+   lines.unshift(tr('Sale','बिक्री','Sale')+' +'+currency(op.amount))
+   actions.push(op)
+ }
+ if(debt){
+   if(!debt.name)return {text:[...lines,tr('Who received the separate credit of','अलग उधार किसे दिया','Alag udhaar kisko diya')+' '+currency(debt.amount)+'? '+tr('Reply with a name or Cancel.','नाम लिखें या रद्द करें।','Naam likho ya Cancel.')].join('\n'),draft:{agent,sale,amount:debt.amount,until:Date.now()+180000}}
+   const name=d.credit.find(c=>match(c.name,debt.name))?.name||debt.name
+   const prior=total(d.credit.filter(c=>match(c.name,name)))
+   actions.push({action:'credit',name,amount:debt.amount})
+   lines.push((sale?tr('Separate credit','अलग उधार','Alag udhaar'):tr('Credit','उधार','Udhaar'))+' · '+name+' +'+currency(debt.amount)+' ('+currency(prior)+' → '+currency(prior+debt.amount)+')')
+ }
+ const trial=structuredClone(d)
+ try{for(const a of actions){const e=change(trial,a);if(e)return reject(e)}}catch{return reject('Check quantity or amount.')}
+ return {text:lines.join('\n'),plan:actions.length===1?actions[0]:{action:'bundle',actions}}
+}
+
+// Authorize the persisted operations independently of the language model.
+function authorize(plan,agent){
+ const ops=plan.action==='bundle'?plan.actions:[plan]
+ if(!Array.isArray(ops)||!roles.includes(agent))throw Error('invalid')
+ if(plan.action==='bundle'){
+  if(!['saathi','sales'].includes(agent)||ops.length!==2||ops[0]?.action!=='sale'||ops[1]?.action!=='credit')throw Error('invalid')
+ }else{
+  const scope={sale:'sale',credit:'credit',paid:'paid',stock:'adjust',profile:'rename',goal:'goal',remove:'remove',undoSale:'undoSale'}[plan.action]
+  if(!allowed[agent].includes(scope))throw Error('invalid')
+ }
+ return ops
+}
+function grounded(cmd,q){
+ const [op,name,...values]=cmd,t=digits(q).toLowerCase()
+ const intent={sale:/\b(sale|sales|sold|sell|log|bechi|becha)\b|बिक्री|बेची/,sell:/\b(sold|sell|bechi|becha|beche)\b|बेच/,credit:/\b(credit|udhaa?r)\b|उधार/,paid:/\b(paid|repay|received|wapas)\b|वापस|जमा|भुगतान/,price:/price|rate|daam|दाम|कीमत/,goal:/target|goal|लक्ष्य/,plus:/add|increase|badhao|जोड़/,minus:/reduce|decrease|ghatao|घटा/,set:/\bset\b|रखो/,new:/new|naya|नया/}[op]
+ if(!intent?.test(t)||!values.length)return false
+ if(op!=='sale'&&(!name||!(' '+t+' ').includes(' '+name.toLowerCase()+' ')))return false
+ const nums=(t.match(/\d+(?:\.\d+)?/g)||[]).map(Number)
+ return nums.length===values.length&&values.every((v,i)=>v===nums[i])
 }

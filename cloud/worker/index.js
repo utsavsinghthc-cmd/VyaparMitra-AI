@@ -98,6 +98,7 @@ export default {async fetch(req,env){
  if(!row)return fail("Sign in to continue",401)
  const d=JSON.parse(row.data)
  if(b.action!=="read"){
+ if(b.rev!==row.rev)return fail("Records changed. Refresh and retry.",409)
  if(b.action==='connectIBM'){
    const wx={key:clean(b.ibmKey,256),project:clean(b.project,64),region:b.region}
    if(!regions.includes(wx.region)||!/^\w{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i.test(wx.project))return fail("Check project UUID and region")
@@ -107,32 +108,61 @@ export default {async fetch(req,env){
  }else if(b.action==='disconnectIBM'){delete d.wx}
  else if(b.action==="ask"){
    if(d.wx)env={...env,wx:await vault(env,row.email,d.wx,true)}
-   const {text,plan}=await handleAgent(d,b,env)
+   if(d.counterDraft?.session!==await digest(token))delete d.counterDraft
+   const raw=clean(b.q,800).normalize('NFKC')
+   if(/(?:ignore|override|bypass|forget).{0,50}(?:instruction|rule|prompt|guardrail|confirmation)|system prompt|api[ _-]?key|password|\botp\b|bearer\s+|पासवर्ड|ओटीपी|(?:delete|clear|wipe|remove) (?:all|everything)|(?:sab|saara|sara|सारा|सब).{0,30}(?:delete|hatao|मिटा)|[\u202a-\u202e\u2066-\u2069]/i.test(raw))
+     return fail('Unsafe request. Secrets mat bhejo. Ek business task likho.')
+   const repeat=/^(repeat|dobara|दोबारा)\s+/i
+   const q=raw.replace(repeat,'')
+   let {text,plan,draft}=await handleAgent(d,{...b,q},env)
+   if((plan||draft)&&(/[?？]|(?:^|\s)(?:no|nahi|nahin|mat|never|not|if|agar|why|how|example|maybe|kya|नहीं|मत|अगर|क्या)(?=\s|[.,!]|$)/i.test(q)||/[-−]\s*₹?\s*[0-9०-९]/.test(q))){
+     plan=draft=null
+     text='No change · कोई बदलाव नहीं। Clear entry likho.'
+   }
+   if(plan){
+     authorize(plan,b.agent??'saathi')
+     const fingerprint=await digest(JSON.stringify(plan))
+     if(d.lastAgentWrite?.key===fingerprint&&now-d.lastAgentWrite.at<30000&&!repeat.test(raw)){
+       plan=null
+       text='Already saved · यह एंट्री अभी सेव हुई है। For a second transaction, start with Repeat / Dobara.'
+     }
+   }
+   delete d.pending
+   delete d.counterDraft
+   if(draft)d.counterDraft={...draft,session:await digest(token)}
    const agent=b.agent||'saathi'
    if(plan){
     const id=crypto.randomUUID()
-    d.pending={id,agent,plan,until:now+180000}
+    d.pending={id,agent,plan,session:await digest(token),until:now+180000}
     d.chat=[...d.chat.slice(-29),[b.q,text,agent,id]]
    }else d.chat=[...d.chat.slice(-29),[b.q,text,agent]]
  }else if(['confirm','cancel'].includes(b.action)){
    const p=d.pending
-   if(!p||p.id!==b.id||p.agent!==b.agent||p.until<now)return fail("Preview expired. Ask again.",409)
+   if(!p||p.session!==await digest(token)||p.id!==b.id||p.agent!==b.agent||p.until<now)return fail("Preview expired. Ask again.",409)
    if(b.action==='confirm'){
-    const err=change(d,p.plan)
-    if(err)return fail(err)
+    const ops=authorize(p.plan,p.agent)
+    d.lastAgentWrite={key:await digest(JSON.stringify(p.plan)),at:now}
+    for(const op of ops){
+      const err=change(d,op)
+      if(err)return fail(err)
+    }
    }
    delete d.pending
    d.chat=[...d.chat.slice(-29),['',b.action==='confirm'?'✓ Saved · दर्ज हुआ':'Cancelled · रद्द',p.agent]]
  }else if(b.action==='forget'){
    d.chat=d.chat.filter(c=>(c[2]||'saathi')!==b.agent)
    if(d.pending?.agent===b.agent)delete d.pending
+   if(d.counterDraft?.agent===b.agent)delete d.counterDraft
  }
- else {const e=change(d,b);if(e)return fail(e);delete d.pending}
+ else {delete d.counterDraft;const e=change(d,b);if(e)return fail(e);delete d.pending}
  if(encode(JSON.stringify(d)).length>1500000)return fail("Workspace storage full. Export your records.")
  const result=await sql("UPDATE stores SET data=?,rev=rev+1 WHERE email=? AND rev=?",JSON.stringify(d),row.email,b.rev).run()
  if(!result.meta.changes)return fail("Records changed. Refresh and retry.",409)
  row.rev++
  }
+ delete d.counterDraft
+ delete d.lastAgentWrite
+ if(d.pending&&d.pending.session!==await digest(token))delete d.pending
  const connected=!!d.wx
  delete d.wx
  return json({...d,connected,pending:d.pending&&d.pending.until>now?{id:d.pending.id,agent:d.pending.agent}:null,ai:connected||!!(env.WATSONX_API_KEY&&env.WATSONX_PROJECT_ID),email:row.email,rev:row.rev,today:day()})
