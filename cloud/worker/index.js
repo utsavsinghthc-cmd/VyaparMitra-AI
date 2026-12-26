@@ -58,12 +58,6 @@ async function ask(env,q,lang,agent){
  const words=(q.toLowerCase()+" "+(/daam|भाव|keemat|मूल्य/.test(q)?"pricing ":"")+(/सरकार|yojna|योजना/.test(q)?"government schemes ":"")+(/स्टॉक|maal/.test(q)?"stock":"")).match(/[a-z]{3,}/g)||[]
  const ranked=kb.map(([title,t])=>({title,t,n:words.reduce((n,w)=>n+(t.toLowerCase().includes(w)?1:0),0)})).sort((a,b)=>b.n-a.n)
  const top=ranked[0]
- if(env.WATSONX_API_KEY&&env.WATSONX_PROJECT_ID)try{
- const auth=await (await fetch("https://iam.cloud.ibm.com/identity/token",{signal:AbortSignal.timeout(6500),method:"POST",body:new URLSearchParams({grant_type:"urn:ibm:params:oauth:grant-type:apikey",apikey:env.WATSONX_API_KEY})})).json()
- if(!auth.access_token)throw Error("IBM authentication failed")
- const result=await (await fetch((env.WATSONX_URL||"https://au-syd.ml.cloud.ibm.com")+"/ml/v1/text/chat?version=2024-10-08",{signal:AbortSignal.timeout(20000),method:"POST",headers:{Authorization:"Bearer "+auth.access_token,"Content-Type":"application/json"},body:JSON.stringify({model_id:env.WATSONX_MODEL_ID||"meta-llama/llama-3-3-70b-instruct",project_id:env.WATSONX_PROJECT_ID,messages:[{role:"system",content:"Reply in "+lang+" as the "+agent+" agent. Give brief advice in this scope. Never claim to edit records. Reference: "+top.t},{role:"user",content:q}],max_tokens:420})})).json()
- if(result.choices?.[0]?.message?.content)return result.choices[0].message.content+"\n· watsonx"
- }catch{}
  if(lang!=='English'&&!top.n)return lang==='Hindi'?'नीचे दिया उदाहरण चुनें या बिक्री, स्टॉक और उधार की जानकारी पूछें।':'Neeche ek example chuno ya sales, stock aur udhaar ke baare mein poochho.'
  return top.n?top.t+"\n· Shop guide / "+top.title:"Shop guide • Ask about pricing, inventory, UPI, government schemes or digital payments. Live AI is offline."
 }
@@ -81,7 +75,7 @@ export default {async fetch(req,env){
  if(u.pathname!=="/api")return new Response(html,{headers:{...secure,"content-type":"text/html;charset=utf-8"}})
  if(req.method!=="POST"||req.headers.get("origin")!==u.origin||req.headers.get("content-type")!=="application/json")return fail("Invalid request",403)
  const b=await req.json(),token=await digest(req.headers.get("cookie")?.match(/(?:^|; )__Host-vm=([a-f0-9-]+)/)?.[1]||"")
- if(["login","register","ask"].includes(b.action)){
+ if(["login","register","ask","connectIBM"].includes(b.action)){
  const k=await digest((req.headers.get("cf-connecting-ip")||"local")+Math.floor(now/600000)+b.action)
  const l=await sql("INSERT INTO limits VALUES(?,1,?) ON CONFLICT(k) DO UPDATE SET n=n+1 RETURNING n",k,now+600000).first()
  if(l.n>30)return fail("Try again in ten minutes",429)
@@ -104,7 +98,15 @@ export default {async fetch(req,env){
  if(!row)return fail("Sign in to continue",401)
  const d=JSON.parse(row.data)
  if(b.action!=="read"){
- if(b.action==="ask"){
+ if(b.action==='connectIBM'){
+   const wx={key:clean(b.ibmKey,256),project:clean(b.project,64),region:b.region}
+   if(!regions.includes(wx.region)||!/^\w{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i.test(wx.project))return fail("Check project UUID and region")
+   try{await infer(wx,'Connection test. Reply with OK only.','Hello')}
+   catch(e){return fail(e.message.startsWith('IBM ')?e.message:'Could not reach IBM. Check region or try later.',422)}
+   d.wx=await vault(env,row.email,wx)
+ }else if(b.action==='disconnectIBM'){delete d.wx}
+ else if(b.action==="ask"){
+   if(d.wx)env={...env,wx:await vault(env,row.email,d.wx,true)}
    const {text,plan}=await handleAgent(d,b,env)
    const agent=b.agent||'saathi'
    if(plan){
@@ -131,6 +133,8 @@ export default {async fetch(req,env){
  if(!result.meta.changes)return fail("Records changed. Refresh and retry.",409)
  row.rev++
  }
- return json({...d,pending:d.pending&&d.pending.until>now?{id:d.pending.id,agent:d.pending.agent}:null,ai:!!(env.WATSONX_API_KEY&&env.WATSONX_PROJECT_ID),email:row.email,rev:row.rev,today:day()})
+ const connected=!!d.wx
+ delete d.wx
+ return json({...d,connected,pending:d.pending&&d.pending.until>now?{id:d.pending.id,agent:d.pending.agent}:null,ai:connected||!!(env.WATSONX_API_KEY&&env.WATSONX_PROJECT_ID),email:row.email,rev:row.rev,today:day()})
  }catch(e){return e.message==="invalid"?fail("Check your entries and amounts"):fail("Workspace unavailable. Retry shortly.",503)}
 }}

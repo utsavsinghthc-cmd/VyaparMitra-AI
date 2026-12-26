@@ -45,7 +45,18 @@ async function handleAgent(d,b,env){
  const q=clean(b.q,800),lang=b.lang||d.lang
  const tr=(en,hi,hg)=>lang==='Hindi'?hi:lang==='English'?en:hg
  const reply=(text,plan=null)=>({text,plan})
- const command=parse(q,agent)
+ let command=parse(q,agent)
+ const wx=env.wx||(env.WATSONX_API_KEY&&env.WATSONX_PROJECT_ID?{key:env.WATSONX_API_KEY,project:env.WATSONX_PROJECT_ID,region:'au-syd'}:null)
+ if(command&&!allowed[agent].includes(['new','plus','minus','set'].includes(command[0])?'adjust':command[0]))return reply(tr('Use AI Saathi','AI साथी चुनें','AI Saathi chuno'))
+ if(wx&&(!command||(['summary','turnover','dues','stock','restock','shop'].includes(command[0])&&/why|how|tips|suggest|plan|improve|kaise|kyu|कैसे|क्यों|सलाह/i.test(q)))){
+   try{
+    const answer=await infer(wx,instruction(d,agent,['Hindi','English','Hinglish'].includes(lang)?lang:'Hinglish'),q)
+    if(!/^CMD:/i.test(answer))return reply(answer+'\n· IBM watsonx · Meta Llama')
+    const proposed=parse(answer.slice(4).trim(),agent)
+    if(!proposed||['remove','undoSale'].includes(proposed[0])||proposed.slice(2).some(x=>typeof x==='number'&&!(digits(q).match(/\d+(?:\.\d+)?/g)||[]).some(v=>+v===x)))return reply('Check the values and use a command example.')
+    command=proposed
+   }catch(e){return reply((e.message.startsWith('IBM ')?e.message:'IBM unavailable')+' · '+await ask(env,q,lang,agent))}
+ }
  if(!command){
   if(/\d/.test(digits(q))&&agent!=='saathi')return reply(tr('Use an example below to specify the change.','बदलाव के लिए नीचे का उदाहरण इस्तेमाल करें।','Neeche diye example ki tarah command likho.'))
   return reply(await ask(env,q,lang,agent))
@@ -106,4 +117,48 @@ async function handleAgent(d,b,env){
  else{const qty=op==='set'?x:p.qty+(op==='plus'?x:-x);plan={action:'stock',id:p.id,name:p.name,qty,cost:p.cost,amount:p.price};preview=p.name+' · '+p.qty+' → '+qty}
  try{const err=change(structuredClone(d),plan);if(err)return reply(err)}catch{return reply(tr('Check quantity or price','मात्रा या मूल्य जाँचें','Quantity ya price check karo'))}
  return reply(preview,plan)
+}
+
+const regions=['au-syd','us-south','eu-de','eu-gb','jp-tok','ca-tor']
+const llama='meta-llama/llama-3-3-70b-instruct'
+const bytes=s=>Uint8Array.from(atob(s),x=>x.charCodeAt(0))
+async function vault(env,email,value,open=false){
+ const key=await crypto.subtle.importKey('raw',bytes(env.VM_WX_VAULT),'AES-GCM',false,['encrypt','decrypt'])
+ const iv=open?bytes(value.iv):crypto.getRandomValues(new Uint8Array(12))
+ const alg={name:'AES-GCM',iv,additionalData:encode(email)}
+ if(open)return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt(alg,key,bytes(value.box))))
+ const box=await crypto.subtle.encrypt(alg,key,encode(JSON.stringify(value)))
+ return {iv:btoa(String.fromCharCode(...iv)),box:btoa(String.fromCharCode(...new Uint8Array(box)))}
+}
+async function infer(wx,system,q){
+ const region=wx.region
+ if(!regions.includes(region))throw Error('Check IBM region')
+ const post=(url,data,ms)=>fetch(url,{...data,method:'POST',redirect:'error',signal:AbortSignal.timeout(ms)})
+ const iam=await post('https://iam.cloud.ibm.com/identity/token',{body:new URLSearchParams({grant_type:'urn:ibm:params:oauth:grant-type:apikey',apikey:wx.key})},6500)
+ if(!iam.ok)throw Error('IBM sign-in failed. Check API key.')
+ const token=(await iam.json()).access_token
+ if(!token)throw Error('IBM sign-in failed')
+ const r=await post('https://'+region+'.ml.cloud.ibm.com/ml/v1/text/chat?version=2024-10-08',{
+ headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
+ body:JSON.stringify({model_id:llama,project_id:wx.project,messages:[{role:'system',content:system},{role:'user',content:q}],max_tokens:420,temperature:0.1})
+ },18000)
+ if(!r.ok)throw Error(r.status===429?'IBM quota or rate limit reached':'IBM '+r.status+' · Check project, region, runtime and Llama 3.3 access.')
+ const text=(await r.json()).choices?.[0]?.message?.content?.trim()
+ if(!text)throw Error('IBM returned no reply')
+ return text.slice(0,3500)
+}
+const expertise={
+ overview:'Daily targets, trends and business priorities. Target 5000',
+ inventory:'Stock planning and pricing. New Tea 10 25 | Add 5 Tea | Reduce 3 Tea | Price Tea 30',
+ sales:'Sales performance. Sell 2 Tea | Sale 500',
+ udhaar:'Customer credit and collections. Credit Rahul 500 | Paid Rahul 200',
+ profile:'Shop identity and settings. Rename shop to My Store'
+}
+function instruction(d,agent,lang){
+ const context={}
+ if(['saathi','overview','sales'].includes(agent))Object.assign(context,{salesTodayINR:total(d.sales.filter(s=>s.date===day()))/100,targetINR:(d.goal||0)/100})
+ if(['saathi','overview','inventory'].includes(agent))Object.assign(context,{items:d.stock.length,lowStockCount:d.stock.filter(s=>s.qty<=5).length})
+ if(['saathi','overview','udhaar'].includes(agent))context.outstandingINR=total(d.credit)/100
+ return 'You are VyaparMitra '+agent+'. Answer briefly in '+lang+'. Stay within your role. Scope and examples: '+(expertise[agent]||Object.values(expertise).join('; '))+
+ '. Verified shop totals: '+JSON.stringify(context)+'. Do not invent records or claim a change was saved. Only for explicit edits with all values given, return one line CMD: followed by a matching English command using their exact values. Otherwise advise or ask for clarification. Never request secrets.'
 }
